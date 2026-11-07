@@ -7,6 +7,7 @@ import { getWorkspaceAccess } from "@/app/lib/workspace-access"
 
 type Props = {
   params: Promise<{ slug: string }>
+  searchParams: Promise<{ estimateId?: string | string[] }>
 }
 
 const statusLabels: Record<string, string> = {
@@ -20,8 +21,9 @@ const jobMessages = {
   created: "Job created successfully.",
   deleted: "Job deleted successfully.",
 }
-export default async function JobsPage({ params }: Props) {
+export default async function JobsPage({ params, searchParams }: Props) {
   const { slug } = await params
+  const { estimateId: requestedEstimateId } = await searchParams
 
   const { organization, supabase, canManageBusiness } =
     await getWorkspaceAccess(slug)
@@ -89,6 +91,16 @@ export default async function JobsPage({ params }: Props) {
       availableCustomerIds.has(estimate.customer_id) &&
       !usedEstimateIds.has(estimate.id),
   )
+
+  const requestedEstimate =
+    typeof requestedEstimateId === "string"
+      ? estimates.find((estimate) => estimate.id === requestedEstimateId)
+      : undefined
+
+  const existingJob =
+    typeof requestedEstimateId === "string"
+      ? jobs.find((job) => job.estimate_id === requestedEstimateId)
+      : undefined
 
   const customerNames = new Map(
     allCustomers.map((customer) => [customer.id, customer.name]),
@@ -206,7 +218,9 @@ export default async function JobsPage({ params }: Props) {
       </section>
 
       {canManageBusiness && (
-        <section className="rounded-xl border border-border bg-surface p-6">
+        <section
+          id="create-job"
+          className="rounded-xl border border-border bg-surface p-6">
           <div className="mb-6">
             <h2 className="font-mono text-lg font-semibold text-foreground">
               Create job
@@ -217,12 +231,38 @@ export default async function JobsPage({ params }: Props) {
             </p>
           </div>
 
-          {customers.length > 0 ? (
+          {existingJob ? (
+            <div className="space-y-3">
+              <p className="text-sm text-muted">
+                This estimate already has a job.
+              </p>
+
+              <Link
+                href={`/org/${slug}/jobs/${existingJob.id}`}
+                className="inline-flex text-sm font-semibold text-primary hover:underline">
+                View job →
+              </Link>
+            </div>
+          ) : requestedEstimateId !== undefined && !requestedEstimate ? (
+            <div className="space-y-3">
+              <p role="status" className="text-sm text-muted">
+                This estimate is unavailable for scheduling.
+              </p>
+
+              <Link
+                href={`/org/${slug}/jobs#create-job`}
+                className="inline-flex text-sm font-semibold text-primary hover:underline">
+                Return to job creation →
+              </Link>
+            </div>
+          ) : customers.length > 0 ? (
             <JobForm
+              key={requestedEstimate?.id ?? "new-job"}
               slug={slug}
               timezone={organization.timezone}
               customers={customers}
               estimates={estimates}
+              initialEstimate={requestedEstimate}
             />
           ) : (
             <div className="rounded-lg border border-dashed border-border bg-surface-secondary p-6">

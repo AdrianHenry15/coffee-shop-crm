@@ -13,6 +13,7 @@ export type ManagedContact = {
   notes: string | null
   status: string
   deleted_at: string | null
+  source?: string | null
   lead_id?: string | null
   customers?: { id: string }[]
 }
@@ -516,12 +517,36 @@ export function ContactManager({
                                 contact.status.slice(1)}
                             </span>
 
+                            {entity === "leads" &&
+                              contact.source === "website_form" && (
+                                <span className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 font-mono text-xs font-medium text-primary">
+                                  Website form
+                                </span>
+                              )}
+
                             {converted && (
                               <span className="rounded-full bg-primary/10 px-3 py-1 font-mono text-xs font-medium text-primary">
                                 Converted lead
                               </span>
                             )}
                           </div>
+
+                          {entity === "leads" &&
+                            contact.source === "website_form" && (
+                              <div className="space-y-2 text-sm text-muted">
+                                {contact.email && contact.phone && (
+                                  <p className="wrap-break-word">
+                                    Phone: {contact.phone}
+                                  </p>
+                                )}
+
+                                {contact.notes && (
+                                  <p className="whitespace-pre-wrap wrap-break-word">
+                                    {contact.notes}
+                                  </p>
+                                )}
+                              </div>
+                            )}
 
                           {isDeletedView && contact.deleted_at && (
                             <p className="text-xs text-muted">

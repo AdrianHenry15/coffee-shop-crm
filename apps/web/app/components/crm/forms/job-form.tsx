@@ -21,13 +21,23 @@ type Props = {
   timezone: string
   customers: Customer[]
   estimates: Estimate[]
+  initialEstimate?: Estimate
 }
 
 const inputClass =
   "w-full min-w-0 rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground outline-none placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/15"
-export function JobForm({ slug, timezone, customers, estimates }: Props) {
+export function JobForm({
+  slug,
+  timezone,
+  customers,
+  estimates,
+  initialEstimate,
+}: Props) {
   const router = useRouter()
-  const [customerId, setCustomerId] = useState(customers[0]?.id ?? "")
+  const [customerId, setCustomerId] = useState(
+    initialEstimate?.customer_id ?? customers[0]?.id ?? "",
+  )
+  const [estimateId, setEstimateId] = useState(initialEstimate?.id ?? "")
   const [start, setStart] = useState("")
   const [end, setEnd] = useState("")
   const [scheduleError, setScheduleError] = useState("")
@@ -96,6 +106,7 @@ export function JobForm({ slug, timezone, customers, estimates }: Props) {
       toast.success("Job created successfully.")
 
       form.reset()
+      setEstimateId("")
       setStart("")
       setEnd("")
       setScheduleError("")
@@ -130,7 +141,10 @@ export function JobForm({ slug, timezone, customers, estimates }: Props) {
             name="customerId"
             required
             value={customerId}
-            onChange={(event) => setCustomerId(event.target.value)}
+            onChange={(event) => {
+              setCustomerId(event.target.value)
+              setEstimateId("")
+            }}
             className={inputClass}>
             {customers.length === 0 && (
               <option value="">No customers available</option>
@@ -154,8 +168,9 @@ export function JobForm({ slug, timezone, customers, estimates }: Props) {
 
           <select
             id="job-estimate"
-            key={customerId}
             name="estimateId"
+            value={estimateId}
+            onChange={(event) => setEstimateId(event.target.value)}
             className={inputClass}>
             <option value="">No estimate</option>
 

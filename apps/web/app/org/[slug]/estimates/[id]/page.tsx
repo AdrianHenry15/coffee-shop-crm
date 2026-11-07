@@ -8,6 +8,7 @@ import { EstimateItemEditor } from "@/app/components/crm/estimate-item-editor"
 import { Suspense } from "react"
 import { RedirectToast } from "@/app/components/crm/ui/redirect-toast"
 import { getWorkspaceAccess } from "@/app/lib/workspace-access"
+import { EstimateReviewSend } from "@/app/components/crm/estimate-review-send"
 
 type Props = {
   params: Promise<{
@@ -59,12 +60,41 @@ export default async function EstimateDetailsPage({ params }: Props) {
     notFound()
   }
 
+  const { data: reviewResponses, error: reviewResponseError } =
+    canManageBusiness
+      ? await supabase.rpc("get_estimate_review_response", {
+          p_organization_id: organization.id,
+          p_estimate_id: estimate.id,
+        })
+      : { data: null, error: null }
+
+  if (reviewResponseError) {
+    throw new Error("Unable to load the estimate review response.")
+  }
+
+  const reviewResponse = reviewResponses?.[0]
+
   const { data: customer } = await supabase
     .from("customers")
     .select("name, email, phone, deleted_at")
     .eq("id", estimate.customer_id)
     .eq("organization_id", organization.id)
     .single()
+
+  const { data: linkedJob, error: linkedJobError } =
+    canManageBusiness && estimate.status === "accepted"
+      ? await supabase
+          .from("jobs")
+          .select("id")
+          .eq("organization_id", organization.id)
+          .eq("estimate_id", estimate.id)
+          .limit(1)
+          .maybeSingle()
+      : { data: null, error: null }
+
+  if (linkedJobError) {
+    throw new Error("Unable to check whether this estimate has a job.")
+  }
 
   const items = [...estimate.estimate_items].sort(
     (a, b) => a.position - b.position,
@@ -109,6 +139,45 @@ export default async function EstimateDetailsPage({ params }: Props) {
         </div>
       </header>
 
+      {canManageBusiness && estimate.status === "accepted" && (
+        <div>
+          {linkedJob ? (
+            <Link
+              href={`/org/${slug}/jobs/${linkedJob.id}`}
+              className="inline-flex rounded-lg border border-border px-4 py-2 text-sm font-semibold text-foreground hover:bg-surface-secondary">
+              View job
+            </Link>
+          ) : customer && !customer.deleted_at ? (
+            <Link
+              href={`/org/${slug}/jobs?estimateId=${encodeURIComponent(estimate.id)}#create-job`}
+              className="inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90">
+              Schedule job
+            </Link>
+          ) : null}
+        </div>
+      )}
+
+      {reviewResponse && (
+        <section className="space-y-2 rounded-xl border border-border bg-surface p-5">
+          <h2 className="font-mono text-sm font-semibold text-foreground">
+            Response through review link
+          </h2>
+
+          <p className="text-sm capitalize text-foreground">
+            {reviewResponse.response}
+          </p>
+
+          <time
+            dateTime={reviewResponse.responded_at}
+            className="block text-xs text-muted">
+            {new Intl.DateTimeFormat("en-US", {
+              dateStyle: "medium",
+              timeStyle: "short",
+              timeZone: organization.timezone,
+            }).format(new Date(reviewResponse.responded_at))}
+          </time>
+        </section>
+      )}
       {customer?.deleted_at && (
         <div className="rounded-xl border border-border bg-surface-secondary p-5">
           <p className="text-sm font-medium text-foreground">
@@ -214,6 +283,18 @@ export default async function EstimateDetailsPage({ params }: Props) {
           }))}
         />
       )}
+
+      {canManageBusiness &&
+        customer?.email &&
+        !customer.deleted_at &&
+        (estimate.status === "draft" || estimate.status === "sent") && (
+          <EstimateReviewSend
+            slug={slug}
+            estimateId={estimate.id}
+            customerEmail={customer.email}
+            isSent={estimate.status === "sent"}
+          />
+        )}
 
       {canManageBusiness ? (
         <EstimateManager

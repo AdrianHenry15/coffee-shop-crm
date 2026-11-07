@@ -654,6 +654,16 @@ isOneToOne: false
               "is_unlimited": boolean,"remaining_count": number,"resource_limit": number,"used_count": number
             }[]
                            },
+"get_estimate_customer_review":
+{ Args: { "p_token_hash": string }; Returns: {
+              "expires_at": string,"items": Json,"status": string,"workspace_name": string
+            }[]
+                           },
+"get_estimate_review_response":
+{ Args: { "p_estimate_id": string,"p_organization_id": string }; Returns: {
+              "responded_at": string,"response": string
+            }[]
+                           },
 "get_organization_subscription_usage":
 { Args: { "org_uuid": string }; Returns: {
               "plan_id": string,"plan_name": string,"resource": string,"resource_limit": number,"subscription_status": string,"used": number
@@ -683,6 +693,9 @@ isOneToOne: false
 "has_current_legal_acceptance":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"issue_estimate_review_link":
+{ Args: { "p_estimate_id": string,"p_organization_id": string,"p_token_hash": string }; Returns: string
+                           },
 "list_my_organization_invitations":
 { Args: Record<PropertyKey, never>; Returns: {
               "expires_at": string,"id": string,"organization_name": string,"organization_slug": string,"role": string
@@ -703,6 +716,12 @@ isOneToOne: false
                            },
 "remove_organization_member":
 { Args: { "p_member_id": string,"p_organization_id": string }; Returns: undefined
+                           },
+"respond_to_estimate_review":
+{ Args: { "p_response": string,"p_token_hash": string }; Returns: string
+                           },
+"revoke_estimate_review_link":
+{ Args: { "p_estimate_id": string,"p_organization_id": string }; Returns: boolean
                            },
 "revoke_organization_invitation":
 { Args: { "p_invitation_id": string,"p_organization_id": string }; Returns: undefined

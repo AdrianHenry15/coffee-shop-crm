@@ -16,7 +16,9 @@ export default async function LeadsPage({
 
   const { data: leads, error } = await supabase
     .from("leads")
-    .select("id, name, email, phone, notes, status, created_at, deleted_at")
+    .select(
+      "id, name, email, phone, notes, status, source, created_at, deleted_at",
+    )
     .eq("organization_id", organization.id)
     .order("created_at", { ascending: false })
 

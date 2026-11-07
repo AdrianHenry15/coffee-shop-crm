@@ -6,6 +6,8 @@ import { OrganizationMembers } from "@/app/components/crm/organization-members"
 import { OrganizationSubscription } from "@/app/components/crm/organization-subscription"
 import { OrganizationPlans } from "@/app/components/crm/organization-plans"
 import { OrganizationInvitations } from "@/app/components/crm/organization-invitations"
+import { getAuthConfig } from "@/app/lib/auth/config"
+import { OrganizationLeadForm } from "@/app/components/crm/organization-lead-form"
 
 type Props = {
   params: Promise<{ slug: string }>
@@ -97,6 +99,21 @@ export default async function SettingsPage({ params }: Props) {
 
   const canEdit = membership?.role === "owner"
 
+  const canManageLeadForm = ["owner", "admin"].includes(membership.role)
+
+  const { data: leadForm, error: leadFormError } = canManageLeadForm
+    ? await supabase
+        .from("organization_lead_forms")
+        .select("id, enabled, title")
+        .eq("organization_id", organization.id)
+        .maybeSingle()
+    : { data: null, error: null }
+
+  if (leadFormError) {
+    throw new Error("Unable to load contact form settings.")
+  }
+
+  const publicSiteUrl = canManageLeadForm ? getAuthConfig().siteUrl : ""
   const { data: invitations, error: invitationsError } = canEdit
     ? await supabase.rpc("list_organization_invitations", {
         p_organization_id: organization.id,
@@ -150,6 +167,26 @@ export default async function SettingsPage({ params }: Props) {
             />
           </div>
         </section>
+
+        {canManageLeadForm && (
+          <section className="space-y-4 border-t border-border pt-8">
+            <div>
+              <h2 className="font-mono text-lg font-semibold text-foreground">
+                Lead capture
+              </h2>
+
+              <p className="mt-1 text-sm text-muted">
+                Collect inquiries through a shareable contact form.
+              </p>
+            </div>
+
+            <OrganizationLeadForm
+              slug={slug}
+              siteUrl={publicSiteUrl}
+              initialForm={leadForm}
+            />
+          </section>
+        )}
 
         <section className="space-y-4 border-t border-border pt-8">
           <div>
