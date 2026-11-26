@@ -1,0 +1,56 @@
+{
+  "organization": {
+    "name": "Third Generation Studios",
+    "slug": "third-generation-studios"
+  },
+  "websites": [
+    {
+      "key": "tgs",
+      "name": "Third Generation Studios",
+      "accountEmail": "tgs-admin@example.test",
+      "internal": true
+    },
+    {
+      "key": "molly-specialty-sweets",
+      "name": "Molly’s Specialty Sweets",
+      "accountEmail": "molly@example.test",
+      "internal": false
+    },
+    {
+      "key": "eckert-golf",
+      "name": "Eckert Golf",
+      "accountEmail": "eckert@example.test",
+      "internal": false
+    },
+    {
+      "key": "brite",
+      "name": "Brite",
+      "accountEmail": "brite@example.test",
+      "internal": false
+    },
+    {
+      "key": "project-alexandria",
+      "name": "Project Alexandria",
+      "accountEmail": "alexandria@example.test",
+      "internal": false
+    },
+    {
+      "key": "adorn-your-krown",
+      "name": "Adorn Your Krown",
+      "accountEmail": "adorn@example.test",
+      "internal": false
+    },
+    {
+      "key": "health-physique",
+      "name": "Health Physique",
+      "accountEmail": "health@example.test",
+      "internal": false
+    },
+    {
+      "key": "intentional-living",
+      "name": "Intentional Living",
+      "accountEmail": "intentional@example.test",
+      "internal": false
+    }
+  ]
+}
