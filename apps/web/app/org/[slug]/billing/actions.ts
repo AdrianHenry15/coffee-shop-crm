@@ -6,6 +6,7 @@ import { createAdminClient } from "@/app/lib/supabase/admin"
 import { stripe } from "@/app/lib/stripe/server"
 import { STRIPE_PLANS, type PaidPlan } from "@/app/lib/stripe/plans"
 import { getOrganization } from "@/lib/organizations"
+import { reconcileCheckoutSession } from "@/app/lib/stripe/reconcile-checkout"
 
 export async function createCheckoutSession(slug: string, plan: PaidPlan) {
   if (plan !== "starter" && plan !== "pro") {
@@ -144,6 +145,13 @@ export async function createCheckoutSession(slug: string, plan: PaidPlan) {
     throw new Error("Unable to check Checkout reservations")
   }
 
+  if (pending && !pending.stripe_session_id) {
+    pending.stripe_session_id = await reconcileCheckoutSession(
+      organization.id,
+      pending.id,
+    )
+  }
+
   if (pending) {
     if (pending.stripe_session_id) {
       const existingSession = await stripe.checkout.sessions.retrieve(
@@ -203,29 +211,9 @@ export async function createCheckoutSession(slug: string, plan: PaidPlan) {
         }
       }
     } else {
-      // A reservation without a Stripe session may indicate an
-      // interrupted Checkout creation. Don't release it immediately:
-      // another request may still be creating the Stripe session.
-      const age = Date.now() - new Date(pending.created_at).getTime()
-      const recoveryDelay = 10 * 60 * 1000
-
-      if (age < recoveryDelay) {
-        throw new Error("Checkout is being prepared. Please try again shortly.")
-      }
-
-      const { error: releaseError } = await admin
-        .from("stripe_checkout_reservations")
-        .update({
-          status: "expired",
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", pending.id)
-        .eq("status", "pending")
-        .is("stripe_session_id", null)
-
-      if (releaseError) {
-        throw new Error("Unable to recover interrupted Checkout")
-      }
+      throw new Error(
+        "A previous Checkout attempt needs reconciliation before another can start. Contact support if this persists.",
+      )
     }
   }
 
@@ -296,32 +284,29 @@ export async function createCheckoutSession(slug: string, plan: PaidPlan) {
 
     checkoutUrl = session.url
   } catch (error) {
+    // Stripe may have created the session even if saving it failed.
+    // Preserve the reservation so another checkout cannot start.
     if (sessionId) {
-      try {
-        await stripe.checkout.sessions.expire(sessionId)
-      } catch (expireError) {
-        console.error("Unable to expire Stripe session:", expireError)
+      const { error: saveError } = await admin
+        .from("stripe_checkout_reservations")
+        .update({
+          stripe_session_id: sessionId,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", reservation.id)
+        .eq("status", "pending")
+        .is("stripe_session_id", null)
+
+      if (saveError) {
+        console.error("Unable to preserve Checkout session association:", {
+          reservationId: reservation.id,
+          sessionId,
+          code: saveError.code,
+        })
       }
     }
 
-    const { error: releaseError } = await admin
-      .from("stripe_checkout_reservations")
-      .update({
-        status: "canceled",
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", reservation.id)
-      .eq("status", "pending")
-
-    if (releaseError) {
-      console.error("Unable to release Checkout reservation:", releaseError)
-    }
-
     throw error
-  }
-
-  if (!checkoutUrl) {
-    throw new Error("Checkout URL unavailable")
   }
 
   redirect(checkoutUrl)

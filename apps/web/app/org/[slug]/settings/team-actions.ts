@@ -110,7 +110,7 @@ export async function manageWorkspaceTeam(
 
       const email = command.email.trim().toLowerCase()
 
-      if (email.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(email)) {
+      if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return { error: "Enter a valid email address." }
       }
 

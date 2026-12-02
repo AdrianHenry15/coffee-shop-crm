@@ -3,7 +3,7 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(19);
+SELECT plan(25);
 
 -- All fixtures are transaction-scoped.
 -- ROLLBACK prevents test data from persisting.
@@ -119,7 +119,7 @@ SELECT lives_ok(
       'active'
     );
   $$,
-  'Pending upgrade synchronization is safely ignored'
+  'Pending upgrade synchronization does not activate the new plan'
 );
 
 SELECT is(
@@ -131,6 +131,76 @@ SELECT is(
   ),
   'starter',
   'Unpaid upgrade does not unlock Pro'
+);
+
+SELECT lives_ok(
+  $$
+    SELECT public.sync_stripe_subscription(
+      'cus_regression_test',
+      'sub_regression_test',
+      'price_pro_regression',
+      'pro',
+      'past_due'
+    );
+  $$,
+  'Past-due status sync succeeds during a pending upgrade'
+);
+
+SELECT is(
+  (
+    SELECT stripe_subscription_status
+    FROM public.organization_subscriptions
+    WHERE organization_id =
+      current_setting('test.stripe_org_id')::uuid
+  ),
+  'past_due',
+  'Pending upgrade does not hide past-due status'
+);
+
+SELECT is(
+  (
+    SELECT plan_id
+    FROM public.organization_subscriptions
+    WHERE organization_id =
+      current_setting('test.stripe_org_id')::uuid
+  ),
+  'starter',
+  'Past-due sync does not activate the unpaid Pro upgrade'
+);
+
+SELECT is(
+  (
+    SELECT stripe_price_id
+    FROM public.organization_subscriptions
+    WHERE organization_id =
+      current_setting('test.stripe_org_id')::uuid
+  ),
+  'price_starter_regression',
+  'Pending upgrade preserves the current entitlement price'
+);
+
+SELECT is(
+  (
+    SELECT status
+    FROM public.organization_subscriptions
+    WHERE organization_id =
+      current_setting('test.stripe_org_id')::uuid
+  ),
+  'active',
+  'Status-only sync preserves the existing entitlement policy'
+);
+
+SELECT is(
+  (
+    SELECT status
+    FROM public.stripe_subscription_changes
+    WHERE organization_id =
+      current_setting('test.stripe_org_id')::uuid
+      AND stripe_subscription_id = 'sub_regression_test'
+      AND change_type = 'upgrade'
+  ),
+  'awaiting_payment',
+  'Status-only sync leaves the upgrade awaiting payment'
 );
 
 SELECT lives_ok(

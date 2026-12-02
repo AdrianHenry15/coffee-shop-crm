@@ -57,3 +57,17 @@ beta environment. Keep server credentials out of Git.
 - [ ] Replace or revoke a review link and confirm the old link cannot respond.
 - [ ] Schedule a job from an accepted estimate. Reopen the estimate and confirm
       View job points to that job.
+
+## Deferred billing checks
+
+Use Stripe test mode with a dedicated test workspace.
+
+- [ ] Cancel Checkout, then choose the same plan and confirm it resumes.
+- [ ] Switch plans during an open Checkout and confirm the old session expires.
+- [ ] Complete payment and confirm the correct plan and limits activate.
+- [ ] Recover a paid Checkout before its webhook syncs.
+- [ ] Recover a missing session association for open, paid, and expired sessions.
+- [ ] Confirm an unmatched checkout attempt stays blocked for support review.
+- [ ] Confirm repeated recovery and webhook delivery do not duplicate activation.
+- [ ] Confirm admins, members, suspended users, and outsiders cannot manage billing.
+- [ ] Fail a renewal payment, then pay its invoice and confirm the subscription status and appropriate plan access recover.

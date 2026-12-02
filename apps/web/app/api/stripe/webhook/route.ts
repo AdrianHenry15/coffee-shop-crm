@@ -296,9 +296,31 @@ export async function POST(request: Request) {
       }
 
       case "invoice.paid": {
-        const invoice = event.data.object
+        const eventInvoice = event.data.object
+        const invoice = await stripe.invoices.retrieve(eventInvoice.id)
+
+        if (invoice.status !== "paid") {
+          break
+        }
 
         await verifyAndCompleteUpgrade(invoice.id)
+
+        const linkedSubscription =
+          invoice.parent?.subscription_details?.subscription
+
+        const subscriptionId =
+          typeof linkedSubscription === "string"
+            ? linkedSubscription
+            : linkedSubscription?.id
+
+        if (subscriptionId) {
+          // Recover an upgrade whose invoice association was interrupted.
+          await recoverUpgrade(subscriptionId)
+
+          // Fetch current Stripe state rather than applying event order.
+          // PostgreSQL still protects unresolved plan changes.
+          await syncStripeSubscription(subscriptionId)
+        }
 
         break
       }

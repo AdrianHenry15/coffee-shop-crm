@@ -75,7 +75,6 @@ export default async function BillingPage({ params }: BillingPageProps) {
     .select("id, stripe_session_id")
     .eq("organization_id", organization.id)
     .eq("status", "pending")
-    .not("stripe_session_id", "is", null)
     .maybeSingle()
 
   const planId =
@@ -151,7 +150,9 @@ export default async function BillingPage({ params }: BillingPageProps) {
     cancellationStatusChecked &&
     !cancellationScheduled
 
-  let canRecoverCheckout = false
+  let canRecoverCheckout = Boolean(
+    pendingCheckout && !pendingCheckout.stripe_session_id,
+  )
 
   if (pendingCheckout?.stripe_session_id) {
     try {
@@ -209,7 +210,7 @@ export default async function BillingPage({ params }: BillingPageProps) {
         {isFree && hasStripeCustomer && canRecoverCheckout && (
           <div className="mt-6 border-t border-gray-100 pt-6">
             <p className="mb-3 text-sm text-gray-600">
-              Recover a completed Checkout that has not synced yet.
+              Check a previous Checkout attempt and recover a confirmed payment.
             </p>
 
             <RecoverCheckoutButton slug={slug} />
