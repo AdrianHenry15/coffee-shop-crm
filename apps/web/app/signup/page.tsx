@@ -32,8 +32,14 @@ export default async function SignupPage() {
           </p>
 
           <p className="text-xs leading-relaxed text-muted">
-            Core business tools are available now. Additional integrations and
-            email notifications are in development.
+            Early access includes leads, customers, estimates, jobs, and
+            scheduling. Need help getting started?{" "}
+            <a
+              href="mailto:ahenry@thirdgenerationstudios.com"
+              className="font-medium text-primary hover:underline">
+              Contact Third Generation Studios
+            </a>
+            .
           </p>
         </header>
 

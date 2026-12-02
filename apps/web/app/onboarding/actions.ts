@@ -121,15 +121,18 @@ export async function createOrganization(
     return { redirectTo: "/legal/accept" }
   }
 
-  const { error } = await supabase.rpc("onboard_organization", {
-    p_name: name,
-    p_slug: slug,
-    p_email: email,
-    p_phone: phone,
-    p_website: website,
-    p_address: address,
-    p_timezone: timezone,
-  })
+  const { data: organizationId, error } = await supabase.rpc(
+    "onboard_organization",
+    {
+      p_name: name,
+      p_slug: slug,
+      p_email: email,
+      p_phone: phone,
+      p_website: website,
+      p_address: address,
+      p_timezone: timezone,
+    },
+  )
 
   if (error) {
     if (error.code === "23505") {
@@ -152,5 +155,24 @@ export async function createOrganization(
 
   revalidatePath("/", "layout")
 
-  return { redirectTo: "/dashboard" }
+  // Use the workspace actually returned by onboarding.
+  // A retried submission may return an existing workspace.
+  if (typeof organizationId !== "string") {
+    return { redirectTo: "/dashboard" }
+  }
+
+  const { data: workspace, error: workspaceError } = await supabase
+    .from("organizations")
+    .select("slug")
+    .eq("id", organizationId)
+    .single()
+
+  if (workspaceError || !workspace) {
+    // Workspace creation succeeded; avoid reporting creation failure.
+    return { redirectTo: "/dashboard" }
+  }
+
+  return {
+    redirectTo: `/org/${encodeURIComponent(workspace.slug)}/dashboard?tour=welcome`,
+  }
 }

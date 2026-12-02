@@ -7,6 +7,7 @@ import {
   type Activity,
 } from "@/app/components/crm/recent-activity"
 import { FirstRunTour } from "@/app/components/crm/first-run-tour"
+import { formatOrganizationDateTime } from "@/app/lib/dates"
 
 export default async function OrganizationDashboard({
   params,
@@ -382,7 +383,10 @@ export default async function OrganizationDashboard({
                 <div className="text-left sm:text-right">
                   <p className="text-sm text-foreground">
                     {job.scheduled_start
-                      ? new Date(job.scheduled_start).toLocaleString()
+                      ? formatOrganizationDateTime(
+                          job.scheduled_start,
+                          organization.timezone,
+                        )
                       : "Unscheduled"}
                   </p>
 

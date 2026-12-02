@@ -13,40 +13,40 @@ const steps = [
   {
     title: "Welcome to CoffeeShop",
     description:
-      "This workspace keeps your customer pipeline and daily work in one place. Take this quick tour to see where everything lives.",
+      "Start with one customer and follow their work from the first inquiry through an estimate and a completed job.",
   },
   {
-    title: "Capture leads",
+    title: "Capture your first lead",
     description:
-      "Add potential customers in Leads. Track their status as you contact and qualify them, then convert them to customers when they’re ready.",
+      "Add a potential customer in Leads and track your follow-up. Owners and admins can also enable a shareable contact form under Settings → Lead capture.",
     href: "leads",
     linkLabel: "Open Leads",
   },
   {
-    title: "Manage customers",
+    title: "Build your customer directory",
     description:
-      "Customers is your directory for active and inactive customers. Open a customer record to keep notes and activity together.",
+      "Convert a qualified lead into a customer, or add a customer directly. Open their record to keep contact details, notes, and activity together.",
     href: "customers",
     linkLabel: "Open Customers",
   },
   {
-    title: "Create estimates",
+    title: "Prepare and send an estimate",
     description:
-      "Use Estimates to prepare and track work you’ve quoted. Accepted estimates can move into your job workflow.",
+      "Owners and admins can create an estimate and add line items. Send a review link so the customer can accept or decline without an account. Sending locks the line items.",
     href: "estimates",
     linkLabel: "Open Estimates",
   },
   {
-    title: "Schedule and track jobs",
+    title: "Schedule the work",
     description:
-      "Jobs track the work you’ve committed to. Schedule shows what’s coming up so you can plan the week.",
+      "Open an accepted estimate and choose Schedule job. Owners and admins can create jobs and assign employees. Track the work through In progress and Completed.",
     href: "jobs",
     linkLabel: "Open Jobs",
   },
   {
-    title: "You’re ready to go",
+    title: "Set up your team",
     description:
-      "Visit Settings to update your workspace details. You can reopen this tour any time using the button in the lower corner.",
+      "Owners can invite teammates who need to sign in. Owners and admins can add employee records for job assignments without giving those employees a login. Reopen this tour from the dashboard whenever you need it.",
     href: "settings",
     linkLabel: "Open Settings",
   },
