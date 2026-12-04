@@ -51,7 +51,9 @@ export default async function CustomersPage({
         </p>
       </header>
 
-      <section className="rounded-xl border border-border bg-surface p-6">
+      <section
+        data-tour="customer-list"
+        className="rounded-xl border border-border bg-surface p-6">
         <div className="mb-6">
           <h2 className="font-mono text-lg font-semibold text-foreground">
             Add customer

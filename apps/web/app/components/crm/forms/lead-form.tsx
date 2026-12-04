@@ -30,17 +30,26 @@ export function LeadForm({ slug }: Props) {
     if (state.success) {
       formRef.current?.reset()
       toast.success(state.message)
+      window.dispatchEvent(
+        new CustomEvent("crm:lead-created", {
+          detail: { slug },
+        }),
+      )
     } else {
       toast.error(state.message)
     }
-  }, [state])
+  }, [state, slug])
 
   return (
-    <form ref={formRef} action={formAction} className="space-y-5">
+    <form
+      ref={formRef}
+      action={formAction}
+      data-tour="lead-form"
+      className="space-y-5">
       <input type="hidden" name="slug" value={slug} />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
+        <div data-tour="lead-name" className="space-y-2">
           <label
             htmlFor="lead-name"
             className="block text-sm font-medium text-foreground">
@@ -56,7 +65,7 @@ export function LeadForm({ slug }: Props) {
           />
         </div>
 
-        <div className="space-y-2">
+        <div data-tour="lead-email" className="space-y-2">
           <label
             htmlFor="lead-email"
             className="block text-sm font-medium text-foreground">
@@ -71,7 +80,7 @@ export function LeadForm({ slug }: Props) {
           />
         </div>
 
-        <div className="space-y-2">
+        <div data-tour="lead-phone" className="space-y-2">
           <label
             htmlFor="lead-phone"
             className="block text-sm font-medium text-foreground">
@@ -86,7 +95,7 @@ export function LeadForm({ slug }: Props) {
           />
         </div>
 
-        <div className="space-y-2">
+        <div data-tour="lead-notes" className="space-y-2">
           <label
             htmlFor="lead-notes"
             className="block text-sm font-medium text-foreground">

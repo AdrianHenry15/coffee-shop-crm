@@ -69,7 +69,7 @@ export function EstimateForm({ slug, customers }: Props) {
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="items" value={JSON.stringify(items)} />
 
-      <div className="space-y-2">
+      <div data-tour="estimate-customer" className="space-y-2">
         <label
           htmlFor="customerId"
           className="block text-sm font-medium text-foreground">
@@ -94,7 +94,7 @@ export function EstimateForm({ slug, customers }: Props) {
         </select>
       </div>
 
-      <div className="space-y-4">
+      <div data-tour="estimate-services" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-mono text-base font-semibold text-foreground">
@@ -215,7 +215,7 @@ export function EstimateForm({ slug, customers }: Props) {
         ))}
       </div>
 
-      <div className="space-y-2">
+      <div data-tour="estimate-notes" className="space-y-2">
         <label
           htmlFor="notes"
           className="block text-sm font-medium text-foreground">
@@ -233,7 +233,9 @@ export function EstimateForm({ slug, customers }: Props) {
         />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-surface-secondary p-5">
+      <div
+        data-tour="estimate-total"
+        className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-surface-secondary p-5">
         <div>
           <p className="font-mono text-sm font-semibold text-foreground">
             Estimate total

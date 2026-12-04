@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useRef, useState, type FormEvent } from "react"
+import { useRef, useState } from "react"
 import { AuthCaptcha } from "@/app/components/auth/auth-captcha"
 
 type Props = {
@@ -24,7 +24,7 @@ export function PublicLeadForm({ formId, workspaceName }: Props) {
     id: string
   } | null>(null)
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.ChangeEvent<HTMLFormElement>) {
     event.preventDefault()
 
     if (submitting.current) return

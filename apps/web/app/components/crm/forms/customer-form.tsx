@@ -36,11 +36,15 @@ export function CustomerForm({ slug }: Props) {
   }, [state])
 
   return (
-    <form ref={formRef} action={formAction} className="space-y-5">
+    <form
+      data-tour="customer-form"
+      ref={formRef}
+      action={formAction}
+      className="space-y-5">
       <input type="hidden" name="slug" value={slug} />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
+        <div data-tour="customer-name" className="space-y-2">
           <label
             htmlFor="customer-name"
             className="block text-sm font-medium text-foreground">
@@ -56,7 +60,7 @@ export function CustomerForm({ slug }: Props) {
           />
         </div>
 
-        <div className="space-y-2">
+        <div data-tour="customer-email" className="space-y-2">
           <label
             htmlFor="customer-email"
             className="block text-sm font-medium text-foreground">
@@ -86,7 +90,7 @@ export function CustomerForm({ slug }: Props) {
           />
         </div>
 
-        <div className="space-y-2">
+        <div data-tour="customer-notes" className="space-y-2">
           <label
             htmlFor="customer-notes"
             className="block text-sm font-medium text-foreground">

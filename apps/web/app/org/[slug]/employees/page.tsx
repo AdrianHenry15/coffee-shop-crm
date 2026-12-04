@@ -133,11 +133,13 @@ export default async function EmployeesPage({
         </p>
       </header>
 
-      <EmployeeDirectory
-        slug={slug}
-        employees={employees ?? []}
-        accounts={accounts}
-      />
+      <div data-tour="employee-directory">
+        <EmployeeDirectory
+          slug={slug}
+          employees={employees ?? []}
+          accounts={accounts}
+        />
+      </div>
 
       <nav
         aria-label="Employee pages"

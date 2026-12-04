@@ -152,7 +152,7 @@ export default async function JobsPage({ params, searchParams }: Props) {
         ))}
       </div>
 
-      <section className="space-y-5">
+      <section data-tour="job-list" className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-mono text-lg font-semibold text-foreground">
@@ -219,6 +219,7 @@ export default async function JobsPage({ params, searchParams }: Props) {
 
       {canManageBusiness && (
         <section
+          data-tour="job-create"
           id="create-job"
           className="rounded-xl border border-border bg-surface p-6">
           <div className="mb-6">

@@ -17,6 +17,7 @@ import {
   UsersRound,
   Settings,
   CircleUserRound,
+  CircleHelp,
 } from "lucide-react"
 
 type Organization = {
@@ -60,6 +61,7 @@ export function Sidebar({
         </Link>
 
         <button
+          data-tour-mobile-menu
           type="button"
           aria-label={open ? "Close menu" : "Open menu"}
           aria-expanded={open}
@@ -136,6 +138,26 @@ export function Sidebar({
             })}
         </nav>
 
+        <button
+          id="workspace-help-button"
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => {
+            setOpen(false)
+            window.dispatchEvent(
+              new CustomEvent("crm:open-help", {
+                detail: { slug: currentSlug },
+              }),
+            )
+          }}
+          className="mb-2 flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm text-sidebar-muted transition-colors hover:bg-white/10 hover:text-white">
+          <CircleHelp
+            aria-hidden="true"
+            className="h-4.5 w-4.5 shrink-0"
+            strokeWidth={1.7}
+          />
+          <span>Help & walkthroughs</span>
+        </button>
         <Link
           href="/account"
           onClick={() => setOpen(false)}

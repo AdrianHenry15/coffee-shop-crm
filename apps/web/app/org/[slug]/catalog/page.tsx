@@ -38,6 +38,7 @@ export default async function CatalogPage({
 
         <div className="flex flex-wrap items-center gap-3">
           <Link
+            data-tour="catalog-templates"
             href={`/org/${slug}/catalog/templates`}
             className="rounded-lg border border-border bg-surface px-4 py-3 text-sm font-medium text-foreground hover:bg-surface-secondary">
             Templates
@@ -45,6 +46,7 @@ export default async function CatalogPage({
 
           {canManage && (
             <Link
+              data-tour="catalog-create"
               href={`/org/${slug}/catalog/new`}
               className="rounded-lg bg-primary px-4 py-3 text-sm font-medium text-primary-foreground">
               New item
@@ -53,6 +55,7 @@ export default async function CatalogPage({
 
           {canManage && (
             <Link
+              data-tour="catalog-connections"
               href={`/org/${slug}/catalog/connections`}
               className="rounded-lg border border-border bg-surface px-4 py-3 text-sm font-medium text-foreground hover:bg-surface-secondary">
               Website connections
@@ -62,7 +65,9 @@ export default async function CatalogPage({
       </header>
 
       {!items?.length ? (
-        <section className="rounded-xl border border-dashed border-border bg-surface p-8 text-center">
+        <section
+          data-tour="catalog-list"
+          className="rounded-xl border border-dashed border-border bg-surface p-8 text-center">
           <h2 className="font-mono text-lg font-semibold text-foreground">
             Your catalog starts with a template
           </h2>
@@ -79,7 +84,9 @@ export default async function CatalogPage({
           </Link>
         </section>
       ) : (
-        <section className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+        <section
+          data-tour="catalog-list"
+          className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
           {items.map((item) => (
             <div
               key={item.id}

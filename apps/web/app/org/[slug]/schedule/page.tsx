@@ -100,7 +100,9 @@ export default async function SchedulePage({ params }: Props) {
         </p>
       </header>
 
-      <section className="rounded-xl border border-border bg-surface p-5 sm:p-6">
+      <section
+        data-tour="schedule-overview"
+        className="rounded-xl border border-border bg-surface p-5 sm:p-6">
         <JobSchedule slug={slug} jobs={jobs} timezone={organization.timezone} />
       </section>
     </div>

@@ -79,7 +79,7 @@ export default async function LeadsPage({
         <LeadForm slug={slug} />
       </section>
 
-      <section className="space-y-5">
+      <section data-tour="lead-list" className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-mono text-lg font-semibold text-foreground">

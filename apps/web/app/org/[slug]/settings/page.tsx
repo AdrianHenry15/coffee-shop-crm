@@ -142,7 +142,7 @@ export default async function SettingsPage({ params }: Props) {
       </header>
 
       <div className="space-y-8">
-        <section className="space-y-4">
+        <section data-tour="settings-profile" className="space-y-4">
           <div>
             <h2 className="font-mono text-lg font-semibold text-foreground">
               Organization
@@ -169,7 +169,9 @@ export default async function SettingsPage({ params }: Props) {
         </section>
 
         {canManageLeadForm && (
-          <section className="space-y-4 border-t border-border pt-8">
+          <section
+            data-tour="settings-lead-capture"
+            className="space-y-4 border-t border-border pt-8">
             <div>
               <h2 className="font-mono text-lg font-semibold text-foreground">
                 Lead capture
@@ -188,7 +190,9 @@ export default async function SettingsPage({ params }: Props) {
           </section>
         )}
 
-        <section className="space-y-4 border-t border-border pt-8">
+        <section
+          data-tour="settings-billing"
+          className="space-y-4 border-t border-border pt-8">
           <div>
             <h2 className="font-mono text-lg font-semibold text-foreground">
               Subscription & billing
@@ -211,7 +215,9 @@ export default async function SettingsPage({ params }: Props) {
           </div>
         </section>
 
-        <section className="space-y-4 border-t border-border pt-8">
+        <section
+          data-tour="settings-team"
+          className="space-y-4 border-t border-border pt-8">
           <div>
             <h2 className="font-mono text-lg font-semibold text-foreground">
               Team members

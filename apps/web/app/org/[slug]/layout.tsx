@@ -1,5 +1,9 @@
 import { Sidebar } from "@/app/components/crm/sidebar"
 import { CRMToaster } from "@/app/components/crm/ui/crm-toaster"
+import {
+  WorkspaceWalkthrough,
+  WorkspaceWalkthroughWelcome,
+} from "@/app/components/crm/workspace-walkthrough"
 import { createClient } from "@/app/lib/supabase/server"
 import { getOrganization } from "@/lib/organizations"
 
@@ -52,9 +56,24 @@ export default async function OrganizationLayout({
       />
 
       <main className="min-w-0 flex-1 bg-background px-4 py-6 md:px-8 md:py-8 lg:px-10">
-        <div className="mx-auto w-full max-w-7xl">{children}</div>
-      </main>
+        <div className="mx-auto w-full max-w-7xl">
+          <WorkspaceWalkthroughWelcome
+            slug={slug}
+            userId={userData.user.id}
+            organizationId={organization.id}
+            canManageBusiness={canManageEmployees}
+          />
 
+          {children}
+        </div>
+      </main>
+      <WorkspaceWalkthrough
+        key={`${userData.user.id}:${organization.id}`}
+        slug={slug}
+        userId={userData.user.id}
+        organizationId={organization.id}
+        canManageBusiness={canManageEmployees}
+      />
       <CRMToaster />
     </div>
   )

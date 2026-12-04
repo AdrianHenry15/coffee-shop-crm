@@ -84,3 +84,35 @@ button:disabled,
 select:disabled {
   cursor: not-allowed;
 }
+
+.driver-popover.crm-walkthrough {
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  font-family: inherit;
+  max-width: min(340px, calc(100vw - 24px));
+}
+
+.crm-walkthrough .driver-popover-description {
+  color: var(--color-muted);
+  line-height: 1.6;
+}
+
+.crm-walkthrough .driver-popover-footer button {
+  background: var(--color-surface-secondary);
+  color: var(--color-foreground);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  text-shadow: none;
+}
+
+.crm-walkthrough .driver-popover-footer .driver-popover-next-btn {
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+  border-color: var(--color-primary);
+}
+
+.crm-walkthrough .driver-popover-close-btn {
+  color: var(--color-muted);
+}

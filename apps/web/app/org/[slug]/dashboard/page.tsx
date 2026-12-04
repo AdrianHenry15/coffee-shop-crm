@@ -6,17 +6,14 @@ import {
   RecentActivity,
   type Activity,
 } from "@/app/components/crm/recent-activity"
-import { FirstRunTour } from "@/app/components/crm/first-run-tour"
 import { formatOrganizationDateTime } from "@/app/lib/dates"
 
 export default async function OrganizationDashboard({
   params,
-  searchParams,
 }: {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ tour?: string }>
 }) {
-  const [{ slug }, query] = await Promise.all([params, searchParams])
+  const { slug } = await params
   const organization = await getOrganization(slug)
   const supabase = await createClient()
 
@@ -299,8 +296,6 @@ export default async function OrganizationDashboard({
 
   return (
     <div className="space-y-8">
-      <FirstRunTour slug={slug} startOpen={query.tour === "welcome"} />
-
       <header>
         <p className="mb-2 font-mono text-xs font-medium uppercase tracking-widest text-primary">
           Workspace / Overview
