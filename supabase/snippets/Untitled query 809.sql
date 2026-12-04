@@ -1,10 +1,4 @@
-select
-  to_regclass('public.wm_releases') is not null
-    as releases_ready,
-
-  exists (
-    select 1
-    from pg_class
-    where oid = to_regclass('public.wm_releases')
-      and relrowsecurity
-  ) as release_permissions_enabled;
+select policyname, qual
+from pg_policies
+where schemaname = 'public'
+  and tablename = 'wm_stripe_invoices';

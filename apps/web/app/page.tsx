@@ -13,13 +13,13 @@ import {
   UsersRound,
 } from "lucide-react"
 import { createClient } from "@/app/lib/supabase/server"
+import { MarketingProductPreview } from "@/app/components/crm/marketing-product-preview"
 
 export const metadata: Metadata = {
-  title: "CoffeeShopCRM | Less busywork. More business.",
+  title: "CoffeeShopCRM | From first inquiry to finished job.",
   description:
-    "Keep leads, customers, estimates, jobs, schedules, and employees organized in one workspace. Start free with CoffeeShopCRM.",
+    "Capture leads, send customer estimates, and organize jobs, employees, and schedules in one workspace. Start free with CoffeeShopCRM.",
 }
-
 const features = [
   {
     icon: Funnel,
@@ -319,51 +319,52 @@ export default async function Home() {
       </header>
 
       <main id="main-content">
-        <section className="px-5 py-16 sm:px-6 sm:py-24 lg:py-28">
-          <div className="mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-2 lg:gap-12">
-            <div>
-              <p className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-2 font-mono text-[11px] font-medium text-primary">
-                <Coffee aria-hidden="true" className="h-3.5 w-3.5" />A FRESH
-                START FOR YOUR BUSINESS
+        <section className="relative overflow-hidden px-4 pb-16 pt-14 sm:px-6 sm:pb-24 sm:pt-20">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--color-primary)_0%,transparent_65%)] opacity-[0.06]"
+          />
+
+          <div className="relative mx-auto max-w-7xl">
+            <div className="mx-auto max-w-4xl text-center">
+              <p className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-surface px-4 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-primary sm:text-xs">
+                <Coffee aria-hidden="true" className="h-4 w-4" />A fresh start
+                for your business
               </p>
 
-              <h1 className="mt-7 text-5xl font-bold leading-[1.08] tracking-tight sm:text-6xl xl:text-7xl">
-                Less busywork.
+              <h1 className="mt-7 text-[clamp(2.75rem,7vw,6rem)] font-bold leading-[1.04] tracking-tight">
+                From first inquiry
                 <br />
-                <span className="text-primary">More business.</span>
+                <span className="text-primary">to finished job.</span>
               </h1>
 
-              <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">
-                Keep customers, estimates, jobs, and your team organized in one
-                place. Spend less time piecing things together and more time
-                getting the work done.
+              <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-muted sm:text-lg">
+                Capture leads, send estimates, and keep customer work moving.
+                CoffeeShop brings your customers, team, and schedule into one
+                organized workspace.
               </p>
 
-              <div className="mt-8 flex flex-wrap gap-3">
+              <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
                 <Link
                   href="/signup"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90">
-                  Join early access free
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-7 py-4 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/15 transition-opacity hover:opacity-90">
+                  Create your free workspace
                   <ArrowRight aria-hidden="true" className="h-4 w-4" />
                 </Link>
 
                 <a
-                  href="#how-it-works"
-                  className="inline-flex items-center justify-center rounded-xl border border-border bg-surface px-6 py-4 text-sm font-semibold hover:bg-surface-secondary">
-                  See how it works
+                  href="#product-preview"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-7 py-4 text-sm font-semibold transition-colors hover:bg-surface-secondary">
+                  Explore the product
+                  <ArrowRight aria-hidden="true" className="h-4 w-4" />
                 </a>
               </div>
 
-              <p className="mt-4 text-xs leading-relaxed text-muted">
-                Core business tools are available now. Additional integrations
-                and email notifications are in development.
-              </p>
-
-              <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted">
+              <div className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-muted">
                 {[
-                  "Free plan available",
-                  "Self-service signup",
-                  "Upgrade when you need more",
+                  "Start on the Free plan",
+                  "No sales call required",
+                  "Guided walkthrough included",
                 ].map((benefit) => (
                   <span
                     key={benefit}
@@ -378,7 +379,14 @@ export default async function Home() {
               </div>
             </div>
 
-            <ProductPreview />
+            <div id="product-preview" className="mt-12 scroll-mt-8 sm:mt-16">
+              <MarketingProductPreview />
+            </div>
+
+            <p className="mx-auto mt-5 max-w-xl text-center text-xs leading-6 text-muted">
+              Illustrative preview with sample data. Create a workspace to start
+              organizing your own business.
+            </p>
           </div>
         </section>
 
