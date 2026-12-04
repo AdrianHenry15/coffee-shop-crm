@@ -2,7 +2,7 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
-  
+
   "graphql_public": {
           Tables: {
             [_ in never]: never
@@ -35,7 +35,7 @@ export type Database = {
                     "phone"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
-                    
+
                   ]
                 },"billing_plans": {
                   Row: {
@@ -49,7 +49,7 @@ export type Database = {
                     "id"?: string,"max_customers"?: number | null,"max_estimates"?: number | null,"max_jobs"?: number | null,"max_leads"?: number | null,"max_members"?: number | null,"name"?: string
                   }
                   Relationships: [
-                    
+
                   ]
                 },"catalog_item_images": {
                   Row: {
@@ -495,7 +495,7 @@ isOneToOne: false
                     "address"?: string | null,"created_at"?: string,"email"?: string | null,"id"?: string,"name"?: string,"phone"?: string | null,"slug"?: string,"timezone"?: string,"updated_at"?: string,"website"?: string | null
                   }
                   Relationships: [
-                    
+
                   ]
                 },"platform_admin_audit_logs": {
                   Row: {
@@ -529,7 +529,7 @@ isOneToOne: false
                     "created_at"?: string,"role"?: string,"user_id"?: string
                   }
                   Relationships: [
-                    
+
                   ]
                 },"profiles": {
                   Row: {
@@ -543,7 +543,7 @@ isOneToOne: false
                     "avatar_url"?: string | null,"created_at"?: string,"first_name"?: string | null,"id"?: string,"last_name"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
-                    
+
                   ]
                 },"stripe_checkout_reservations": {
                   Row: {
@@ -591,6 +591,482 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"wm_activities": {
+                  Row: {
+                    "category": string,"client_visible": boolean,"completed_at": string | null,"created_at": string,"created_by": string | null,"description": string,"due_on": string | null,"id": string,"report_month": string,"request_id": string | null,"source": string,"status": string,"template_id": string | null,"title": string,"updated_at": string,"website_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category"?: string,"client_visible"?: boolean,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"due_on"?: string | null,"id"?: string,"report_month": string,"request_id"?: string | null,"source": string,"status"?: string,"template_id"?: string | null,"title": string,"updated_at"?: string,"website_id": string
+                  }
+                  Update: {
+                    "category"?: string,"client_visible"?: boolean,"completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"due_on"?: string | null,"id"?: string,"report_month"?: string,"request_id"?: string | null,"source"?: string,"status"?: string,"template_id"?: string | null,"title"?: string,"updated_at"?: string,"website_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wm_activities_website_id_fkey"
+      columns: ["website_id"]
+isOneToOne: false
+      referencedRelation: "wm_websites"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wm_activity_request_website_fk"
+      columns: ["request_id","website_id"]
+isOneToOne: false
+      referencedRelation: "wm_requests"
+      referencedColumns: ["id","website_id"]
+    },{
+      foreignKeyName: "wm_activity_template_website_fk"
+      columns: ["template_id","website_id"]
+isOneToOne: false
+      referencedRelation: "wm_maintenance_templates"
+      referencedColumns: ["id","website_id"]
+    }
+                  ]
+                },"wm_maintenance_billing_periods": {
+                  Row: {
+                    "amount_due_cents": number,"created_at": string,"currency": string,"due_on": string,"id": string,"report_month": string,"website_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_due_cents": number,"created_at"?: string,"currency"?: string,"due_on": string,"id"?: string,"report_month": string,"website_id": string
+                  }
+                  Update: {
+                    "amount_due_cents"?: number,"created_at"?: string,"currency"?: string,"due_on"?: string,"id"?: string,"report_month"?: string,"website_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wm_maintenance_billing_periods_website_id_fkey"
+      columns: ["website_id"]
+isOneToOne: false
+      referencedRelation: "wm_maintenance_plans"
+      referencedColumns: ["website_id"]
+    }
+                  ]
+                },"wm_maintenance_payments": {
+                  Row: {
+                    "amount_cents": number,"billing_period_id": string,"created_at": string,"id": string,"kind": string,"paid_on": string,"recorded_by": string | null,"reference": string,"source": string,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"billing_period_id": string,"created_at"?: string,"id": string,"kind": string,"paid_on": string,"recorded_by"?: string | null,"reference"?: string,"source": string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Update: {
+                    "amount_cents"?: number,"billing_period_id"?: string,"created_at"?: string,"id"?: string,"kind"?: string,"paid_on"?: string,"recorded_by"?: string | null,"reference"?: string,"source"?: string,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wm_maintenance_payments_billing_period_id_fkey"
+      columns: ["billing_period_id"]
+isOneToOne: false
+      referencedRelation: "wm_maintenance_billing_periods"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"wm_maintenance_plans": {
+                  Row: {
+                    "agreement_terms": string,"collection_method": string,"created_at": string,"currency": string,"monthly_amount_cents": number,"name": string,"starts_on": string,"status": string,"updated_at": string,"website_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agreement_terms"?: string,"collection_method"?: string,"created_at"?: string,"currency"?: string,"monthly_amount_cents": number,"name": string,"starts_on": string,"status"?: string,"updated_at"?: string,"website_id": string
+                  }
+                  Update: {
+                    "agreement_terms"?: string,"collection_method"?: string,"created_at"?: string,"currency"?: string,"monthly_amount_cents"?: number,"name"?: string,"starts_on"?: string,"status"?: string,"updated_at"?: string,"website_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wm_maintenance_plans_website_id_fkey"
+      columns: ["website_id"]
+isOneToOne: true
+      referencedRelation: "wm_websites"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"wm_maintenance_templates": {
+                  Row: {
+                    "category": string,"client_visible": boolean,"created_at": string,"created_by": string | null,"description": string,"id": string,"paused": boolean,"starts_month": string,"title": string,"updated_at": string,"website_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category"?: string,"client_visible"?: boolean,"created_at"?: string,"created_by"?: string | null,"description"?: string,"id"?: string,"paused"?: boolean,"starts_month": string,"title": string,"updated_at"?: string,"website_id": string
+                  }
+                  Update: {
+                    "category"?: string,"client_visible"?: boolean,"created_at"?: string,"created_by"?: string | null,"description"?: string,"id"?: string,"paused"?: boolean,"starts_month"?: string,"title"?: string,"updated_at"?: string,"website_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wm_maintenance_templates_website_id_fkey"
+      columns: ["website_id"]
+isOneToOne: false
+      referencedRelation: "wm_websites"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"wm_monthly_recaps": {
+                  Row: {
+                    "completed_items": NonNullable<Json>,"generated_at": string,"id": string,"open_items": NonNullable<Json>,"published_at": string | null,"release_items": NonNullable<Json>,"report_month": string,"status": string,"website_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "completed_items"?: NonNullable<Json>,"generated_at"?: string,"id"?: string,"open_items"?: NonNullable<Json>,"published_at"?: string | null,"release_items"?: NonNullable<Json>,"report_month": string,"status"?: string,"website_id": string
+                  }
+                  Update: {
+                    "completed_items"?: NonNullable<Json>,"generated_at"?: string,"id"?: string,"open_items"?: NonNullable<Json>,"published_at"?: string | null,"release_items"?: NonNullable<Json>,"report_month"?: string,"status"?: string,"website_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wm_monthly_recaps_website_id_fkey"
+      columns: ["website_id"]
+isOneToOne: false
+      referencedRelation: "wm_websites"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"wm_notification_outbox": {
+                  Row: {
+                    "accepted_at": string | null,"actor_id": string | null,"attempts": number,"available_at": string,"claim_token": string | null,"created_at": string,"event_key": string,"event_type": string,"first_attempt_at": string | null,"id": string,"last_error_code": string | null,"locked_until": string | null,"provider_message_id": string | null,"recap_id": string | null,"recipient_email": string | null,"recipient_id": string,"release_id": string | null,"request_body": string | null,"request_id": string | null,"request_status": string | null,"status": string,"update_id": string | null,"updated_at": string,"website_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"actor_id"?: string | null,"attempts"?: number,"available_at"?: string,"claim_token"?: string | null,"created_at"?: string,"event_key": string,"event_type": string,"first_attempt_at"?: string | null,"id"?: string,"last_error_code"?: string | null,"locked_until"?: string | null,"provider_message_id"?: string | null,"recap_id"?: string | null,"recipient_email"?: string | null,"recipient_id": string,"release_id"?: string | null,"request_body"?: string | null,"request_id"?: string | null,"request_status"?: string | null,"status"?: string,"update_id"?: string | null,"updated_at"?: string,"website_id": string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"actor_id"?: string | null,"attempts"?: number,"available_at"?: string,"claim_token"?: string | null,"created_at"?: string,"event_key"?: string,"event_type"?: string,"first_attempt_at"?: string | null,"id"?: string,"last_error_code"?: string | null,"locked_until"?: string | null,"provider_message_id"?: string | null,"recap_id"?: string | null,"recipient_email"?: string | null,"recipient_id"?: string,"release_id"?: string | null,"request_body"?: string | null,"request_id"?: string | null,"request_status"?: string | null,"status"?: string,"update_id"?: string | null,"updated_at"?: string,"website_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wm_notification_outbox_recap_id_fkey"
+      columns: ["recap_id"]
+isOneToOne: false
+      referencedRelation: "wm_monthly_recaps"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wm_notification_outbox_release_id_fkey"
+      columns: ["release_id"]
+isOneToOne: false
+      referencedRelation: "wm_releases"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wm_notification_outbox_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "wm_requests"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wm_notification_outbox_update_id_fkey"
+      columns: ["update_id"]
+isOneToOne: false
+      referencedRelation: "wm_request_updates"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wm_notification_outbox_website_id_fkey"
+      columns: ["website_id"]
+isOneToOne: false
+      referencedRelation: "wm_websites"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"wm_release_requests": {
+                  Row: {
+                    "linked_at": string,"linked_by": string | null,"release_id": string,"request_id": string,"website_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "linked_at"?: string,"linked_by"?: string | null,"release_id": string,"request_id": string,"website_id": string
+                  }
+                  Update: {
+                    "linked_at"?: string,"linked_by"?: string | null,"release_id"?: string,"request_id"?: string,"website_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wm_release_requests_release_fkey"
+      columns: ["release_id","website_id"]
+isOneToOne: false
+      referencedRelation: "wm_releases"
+      referencedColumns: ["id","website_id"]
+    },{
+      foreignKeyName: "wm_release_requests_request_fkey"
+      columns: ["request_id","website_id"]
+isOneToOne: false
+      referencedRelation: "wm_requests"
+      referencedColumns: ["id","website_id"]
+    }
+                  ]
+                },"wm_releases": {
+                  Row: {
+                    "client_visible": boolean,"created_at": string,"created_by": string | null,"id": string,"live_url": string,"published_at": string | null,"published_on": string | null,"screenshot_path": string | null,"source": string,"status": string,"summary": string,"title": string,"updated_at": string,"vercel_deployment_id": string | null,"website_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_visible"?: boolean,"created_at"?: string,"created_by"?: string | null,"id"?: string,"live_url": string,"published_at"?: string | null,"published_on"?: string | null,"screenshot_path"?: string | null,"source"?: string,"status"?: string,"summary": string,"title": string,"updated_at"?: string,"vercel_deployment_id"?: string | null,"website_id": string
+                  }
+                  Update: {
+                    "client_visible"?: boolean,"created_at"?: string,"created_by"?: string | null,"id"?: string,"live_url"?: string,"published_at"?: string | null,"published_on"?: string | null,"screenshot_path"?: string | null,"source"?: string,"status"?: string,"summary"?: string,"title"?: string,"updated_at"?: string,"vercel_deployment_id"?: string | null,"website_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wm_releases_website_id_fkey"
+      columns: ["website_id"]
+isOneToOne: false
+      referencedRelation: "wm_websites"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"wm_request_updates": {
+                  Row: {
+                    "author_id": string | null,"author_kind": string,"body": string,"created_at": string,"id": string,"request_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string | null,"author_kind"?: string,"body": string,"created_at"?: string,"id"?: string,"request_id": string
+                  }
+                  Update: {
+                    "author_id"?: string | null,"author_kind"?: string,"body"?: string,"created_at"?: string,"id"?: string,"request_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wm_request_updates_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "wm_requests"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"wm_requests": {
+                  Row: {
+                    "created_at": string,"deleted_at": string | null,"deleted_by": string | null,"description": string,"id": string,"kind": string,"page_url": string | null,"purge_started_at": string | null,"status": string,"submitted_by": string | null,"title": string,"website_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"description": string,"id"?: string,"kind": string,"page_url"?: string | null,"purge_started_at"?: string | null,"status"?: string,"submitted_by"?: string | null,"title": string,"website_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"description"?: string,"id"?: string,"kind"?: string,"page_url"?: string | null,"purge_started_at"?: string | null,"status"?: string,"submitted_by"?: string | null,"title"?: string,"website_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wm_requests_website_id_fkey"
+      columns: ["website_id"]
+isOneToOne: false
+      referencedRelation: "wm_websites"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"wm_stripe_billing_contacts": {
+                  Row: {
+                    "stripe_customer_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "stripe_customer_id": string,"user_id": string
+                  }
+                  Update: {
+                    "stripe_customer_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+
+                  ]
+                },"wm_stripe_checkout_attempts": {
+                  Row: {
+                    "billing_user_id": string,"created_at": string,"id": string,"request_body": string,"status": string,"stripe_livemode": boolean,"stripe_price_id": string,"stripe_session_id": string | null,"website_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "billing_user_id": string,"created_at"?: string,"id": string,"request_body": string,"status"?: string,"stripe_livemode"?: boolean,"stripe_price_id": string,"stripe_session_id"?: string | null,"website_id": string
+                  }
+                  Update: {
+                    "billing_user_id"?: string,"created_at"?: string,"id"?: string,"request_body"?: string,"status"?: string,"stripe_livemode"?: boolean,"stripe_price_id"?: string,"stripe_session_id"?: string | null,"website_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wm_stripe_checkout_attempts_website_id_fkey"
+      columns: ["website_id"]
+isOneToOne: false
+      referencedRelation: "wm_websites"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"wm_stripe_enrollment_approvals": {
+                  Row: {
+                    "approved": boolean,"approved_at": string | null,"approved_by": string | null,"billing_timezone": string,"billing_user_id": string | null,"created_at": string,"first_charge_at": string,"first_charge_on": string,"outside_paid_through": string | null,"previous_provider": string,"recurring_collection_stopped": boolean,"updated_at": string,"website_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved"?: boolean,"approved_at"?: string | null,"approved_by"?: string | null,"billing_timezone": string,"billing_user_id"?: string | null,"created_at"?: string,"first_charge_at": string,"first_charge_on": string,"outside_paid_through"?: string | null,"previous_provider": string,"recurring_collection_stopped"?: boolean,"updated_at"?: string,"website_id": string
+                  }
+                  Update: {
+                    "approved"?: boolean,"approved_at"?: string | null,"approved_by"?: string | null,"billing_timezone"?: string,"billing_user_id"?: string | null,"created_at"?: string,"first_charge_at"?: string,"first_charge_on"?: string,"outside_paid_through"?: string | null,"previous_provider"?: string,"recurring_collection_stopped"?: boolean,"updated_at"?: string,"website_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wm_stripe_enrollment_approvals_website_id_fkey"
+      columns: ["website_id"]
+isOneToOne: true
+      referencedRelation: "wm_websites"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"wm_stripe_invoice_events": {
+                  Row: {
+                    "received_at": string,"stripe_created_at": number,"stripe_event_id": string,"stripe_event_type": string,"stripe_invoice_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "received_at"?: string,"stripe_created_at": number,"stripe_event_id": string,"stripe_event_type": string,"stripe_invoice_id": string
+                  }
+                  Update: {
+                    "received_at"?: string,"stripe_created_at"?: number,"stripe_event_id"?: string,"stripe_event_type"?: string,"stripe_invoice_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wm_stripe_invoice_events_stripe_invoice_id_fkey"
+      columns: ["stripe_invoice_id"]
+isOneToOne: false
+      referencedRelation: "wm_stripe_invoices"
+      referencedColumns: ["stripe_invoice_id"]
+    }
+                  ]
+                },"wm_stripe_invoices": {
+                  Row: {
+                    "amount_due_cents": number,"amount_paid_cents": number,"amount_remaining_cents": number,"currency": string,"last_event_created": number,"last_synced_at": string,"paid_at": string | null,"service_period_end": string,"service_period_start": string,"status": string,"stripe_customer_id": string,"stripe_invoice_id": string,"stripe_livemode": boolean,"stripe_subscription_id": string,"website_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_due_cents": number,"amount_paid_cents": number,"amount_remaining_cents": number,"currency": string,"last_event_created": number,"last_synced_at"?: string,"paid_at"?: string | null,"service_period_end": string,"service_period_start": string,"status": string,"stripe_customer_id": string,"stripe_invoice_id": string,"stripe_livemode": boolean,"stripe_subscription_id": string,"website_id": string
+                  }
+                  Update: {
+                    "amount_due_cents"?: number,"amount_paid_cents"?: number,"amount_remaining_cents"?: number,"currency"?: string,"last_event_created"?: number,"last_synced_at"?: string,"paid_at"?: string | null,"service_period_end"?: string,"service_period_start"?: string,"status"?: string,"stripe_customer_id"?: string,"stripe_invoice_id"?: string,"stripe_livemode"?: boolean,"stripe_subscription_id"?: string,"website_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wm_stripe_invoice_account_fkey"
+      columns: ["website_id","stripe_livemode"]
+isOneToOne: false
+      referencedRelation: "wm_stripe_website_accounts"
+      referencedColumns: ["website_id","stripe_livemode"]
+    }
+                  ]
+                },"wm_stripe_subscription_events": {
+                  Row: {
+                    "received_at": string,"stripe_created_at": string,"stripe_customer_id": string,"stripe_event_id": string,"stripe_event_type": string,"stripe_livemode": boolean | null,"stripe_subscription_id": string,"subscription_status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "received_at"?: string,"stripe_created_at": string,"stripe_customer_id": string,"stripe_event_id": string,"stripe_event_type": string,"stripe_livemode"?: boolean | null,"stripe_subscription_id": string,"subscription_status": string
+                  }
+                  Update: {
+                    "received_at"?: string,"stripe_created_at"?: string,"stripe_customer_id"?: string,"stripe_event_id"?: string,"stripe_event_type"?: string,"stripe_livemode"?: boolean | null,"stripe_subscription_id"?: string,"subscription_status"?: string
+                  }
+                  Relationships: [
+
+                  ]
+                },"wm_stripe_website_accounts": {
+                  Row: {
+                    "billing_user_id": string | null,"checkout_attempt_id": string,"linked_at": string,"stripe_customer_id": string,"stripe_livemode": boolean,"stripe_subscription_id": string,"website_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "billing_user_id"?: string | null,"checkout_attempt_id": string,"linked_at"?: string,"stripe_customer_id": string,"stripe_livemode": boolean,"stripe_subscription_id": string,"website_id": string
+                  }
+                  Update: {
+                    "billing_user_id"?: string | null,"checkout_attempt_id"?: string,"linked_at"?: string,"stripe_customer_id"?: string,"stripe_livemode"?: boolean,"stripe_subscription_id"?: string,"website_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wm_stripe_website_accounts_checkout_attempt_id_fkey"
+      columns: ["checkout_attempt_id"]
+isOneToOne: true
+      referencedRelation: "wm_stripe_checkout_attempts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wm_stripe_website_accounts_website_id_fkey"
+      columns: ["website_id"]
+isOneToOne: false
+      referencedRelation: "wm_websites"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"wm_time_entries": {
+                  Row: {
+                    "id": string,"logged_by": string | null,"minutes": number,"request_id": string,"worked_on": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"logged_by"?: string | null,"minutes": number,"request_id": string,"worked_on": string
+                  }
+                  Update: {
+                    "id"?: string,"logged_by"?: string | null,"minutes"?: number,"request_id"?: string,"worked_on"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wm_time_entries_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "wm_requests"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"wm_website_billing": {
+                  Row: {
+                    "linked_at": string,"stripe_subscription_id": string,"website_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "linked_at"?: string,"stripe_subscription_id": string,"website_id": string
+                  }
+                  Update: {
+                    "linked_at"?: string,"stripe_subscription_id"?: string,"website_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wm_website_billing_website_id_fkey"
+      columns: ["website_id"]
+isOneToOne: true
+      referencedRelation: "wm_websites"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"wm_website_members": {
+                  Row: {
+                    "user_id": string,"website_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "user_id": string,"website_id": string
+                  }
+                  Update: {
+                    "user_id"?: string,"website_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wm_website_members_website_id_fkey"
+      columns: ["website_id"]
+isOneToOne: false
+      referencedRelation: "wm_websites"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"wm_websites": {
+                  Row: {
+                    "id": string,"maintenance_plan": string | null,"monthly_allowance_minutes": number,"name": string,"organization_id": string,"site_url": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"maintenance_plan"?: string | null,"monthly_allowance_minutes": number,"name": string,"organization_id": string,"site_url": string
+                  }
+                  Update: {
+                    "id"?: string,"maintenance_plan"?: string | null,"monthly_allowance_minutes"?: number,"name"?: string,"organization_id"?: string,"site_url"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wm_websites_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -622,6 +1098,9 @@ isOneToOne: false
                            },
 "configure_organization_lead_form":
 { Args: { "p_enabled": boolean,"p_organization_id": string,"p_title": string }; Returns: string
+                           },
+"configure_website_lead_connection":
+{ Args: { "p_api_key_hash": string,"p_enabled": boolean,"p_name": string,"p_organization_id": string }; Returns: string
                            },
 "consume_catalog_website_request":
 { Args: { "p_api_key_hash": string }; Returns: {
@@ -711,6 +1190,11 @@ isOneToOne: false
               "created_at": string,"email": string,"role": string,"user_id": string
             }[]
                            },
+"list_website_lead_connections":
+{ Args: { "p_organization_id": string }; Returns: {
+              "enabled": boolean,"id": string,"name": string
+            }[]
+                           },
 "onboard_organization":
 { Args: { "p_address": string,"p_email": string,"p_name": string,"p_phone": string,"p_slug": string,"p_timezone": string,"p_website": string }; Returns: string
                            },
@@ -744,8 +1228,14 @@ isOneToOne: false
 "set_organization_maintenance":
 { Args: { "ends_at": string,"org_uuid": string,"starts_at": string }; Returns: undefined
                            },
+"set_website_lead_connection_enabled":
+{ Args: { "p_connection_id": string,"p_enabled": boolean,"p_organization_id": string }; Returns: undefined
+                           },
 "submit_public_lead":
 { Args: { "p_email": string,"p_form_id": string,"p_message": string,"p_name": string,"p_phone": string,"p_submission_id": string }; Returns: undefined
+                           },
+"submit_website_lead":
+{ Args: { "p_api_key_hash": string,"p_email": string,"p_message": string,"p_name": string,"p_phone": string,"p_submission_id": string }; Returns: undefined
                            },
 "sync_stripe_subscription":
 { Args: { "p_customer_id": string,"p_plan_id": string,"p_price_id": string,"p_status": string,"p_subscription_id": string }; Returns: undefined
@@ -761,6 +1251,163 @@ isOneToOne: false
                            },
 "update_organization_member":
 { Args: { "p_member_id": string,"p_organization_id": string,"p_role": string,"p_status": string }; Returns: undefined
+                           },
+"wm_auto_publish_monthly_recaps":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"wm_bind_stripe_checkout":
+{ Args: { "p_attempt_id": string,"p_customer_id": string,"p_livemode": boolean,"p_session_id": string,"p_subscription_id": string }; Returns: string
+                           },
+"wm_change_request_status":
+{ Args: { "p_expected_status": string,"p_request_id": string,"p_status": string }; Returns: Json
+                           },
+"wm_claim_release_notifications":
+{ Args: { "p_limit"?: number }; Returns: {
+              "accepted_at": string | null,
+"actor_id": string | null,
+"attempts": number,
+"available_at": string,
+"claim_token": string | null,
+"created_at": string,
+"event_key": string,
+"event_type": string,
+"first_attempt_at": string | null,
+"id": string,
+"last_error_code": string | null,
+"locked_until": string | null,
+"provider_message_id": string | null,
+"recap_id": string | null,
+"recipient_email": string | null,
+"recipient_id": string,
+"release_id": string | null,
+"request_body": string | null,
+"request_id": string | null,
+"request_status": string | null,
+"status": string,
+"update_id": string | null,
+"updated_at": string,
+"website_id": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "wm_notification_outbox"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"wm_claim_release_notifications_scoped":
+{ Args: { "p_limit"?: number,"p_release_id"?: string }; Returns: {
+              "accepted_at": string | null,
+"actor_id": string | null,
+"attempts": number,
+"available_at": string,
+"claim_token": string | null,
+"created_at": string,
+"event_key": string,
+"event_type": string,
+"first_attempt_at": string | null,
+"id": string,
+"last_error_code": string | null,
+"locked_until": string | null,
+"provider_message_id": string | null,
+"recap_id": string | null,
+"recipient_email": string | null,
+"recipient_id": string,
+"release_id": string | null,
+"request_body": string | null,
+"request_id": string | null,
+"request_status": string | null,
+"status": string,
+"update_id": string | null,
+"updated_at": string,
+"website_id": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "wm_notification_outbox"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"wm_complete_request_with_release":
+{ Args: { "p_expected_status": string,"p_release_id": string,"p_request_id": string }; Returns: Json
+                           },
+"wm_generate_external_billing_periods":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"wm_generate_maintenance_month":
+{ Args: { "p_month"?: string }; Returns: number
+                           },
+"wm_generate_monthly_recaps":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"wm_maintenance_billing_calendar":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "next_billing_on": string,"website_id": string
+            }[]
+                           },
+"wm_managed_website_ids":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "website_id": string
+            }[]
+                           },
+"wm_monthly_usage":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "allowance_minutes": number,"used_minutes": number,"website_id": string,"website_name": string
+            }[]
+                           },
+"wm_owned_website_ids":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "website_id": string
+            }[]
+                           },
+"wm_post_request_message":
+{ Args: { "p_body": string,"p_message_id": string,"p_request_id": string }; Returns: Json
+                           },
+"wm_prepare_maintenance_billing_period":
+{ Args: { "p_amount_due_cents"?: number,"p_month": string,"p_website_id": string }; Returns: string
+                           },
+"wm_prepare_monthly_recap":
+{ Args: { "p_month": string,"p_website_id": string }; Returns: string
+                           },
+"wm_publish_monthly_recap":
+{ Args: { "p_recap_id": string }; Returns: string
+                           },
+"wm_record_maintenance_payment":
+{ Args: { "p_amount_cents": number,"p_billing_period_id": string,"p_kind": string,"p_paid_on": string,"p_payment_id": string,"p_reference": string,"p_source": string }; Returns: string
+                           },
+"wm_remove_own_website_access":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"wm_request_action":
+{ Args: { "p_action": string,"p_description"?: string,"p_kind"?: string,"p_page_url"?: string,"p_request_id": string,"p_title"?: string }; Returns: Json
+                           },
+"wm_reserve_approved_checkout":
+{ Args: { "p_amount_cents": number,"p_approval_version": string,"p_currency": string,"p_id": string,"p_livemode": boolean,"p_price_id": string,"p_request_body": string,"p_user_id": string,"p_website_id": string }; Returns: Json
+                           },
+"wm_reserve_test_checkout":
+{ Args: { "p_id": string,"p_price_id": string,"p_request_body": string,"p_user_id": string,"p_website_id": string }; Returns: Json
+                           },
+"wm_save_maintenance_plan":
+{ Args: { "p_agreement_terms": string,"p_expected_updated_at"?: string,"p_monthly_amount_cents": number,"p_name": string,"p_starts_on": string,"p_status": string,"p_website_id": string }; Returns: Json
+                           },
+"wm_save_maintenance_template":
+{ Args: { "p_category": string,"p_client_visible": boolean,"p_description": string,"p_expected_updated_at"?: string,"p_id": string,"p_include_current_month": boolean,"p_paused": boolean,"p_title": string,"p_website_id": string }; Returns: Json
+                           },
+"wm_save_stripe_enrollment_approval":
+{ Args: { "p_approved": boolean,"p_billing_user_id": string,"p_expected_updated_at"?: string,"p_first_charge_on": string,"p_outside_paid_through": string,"p_previous_provider": string,"p_recurring_collection_stopped": boolean,"p_website_id": string }; Returns: Json
+                           },
+"wm_submit_request":
+{ Args: { "p_description": string,"p_kind": string,"p_page_url": string,"p_request_id": string,"p_title": string,"p_website_id": string }; Returns: Json
+                           },
+"wm_sync_stripe_invoice":
+{ Args: { "p_event_created": number,"p_event_id": string,"p_event_type": string,"p_invoice": Json }; Returns: boolean
+                           },
+"wm_void_maintenance_payment":
+{ Args: { "p_payment_id": string,"p_reason": string }; Returns: string
+                           },
+"wm_website_billing_candidates":
+{ Args: { "p_website_id": string }; Returns: {
+              "display_name": string,"email": string,"user_id": string
+            }[]
                            }
           }
           Enums: {
@@ -880,11 +1527,11 @@ export type CompositeTypes<
 export const Constants = {
   "graphql_public": {
           Enums: {
-            
+
           }
         },"public": {
           Enums: {
-            
+
           }
         }
 } as const

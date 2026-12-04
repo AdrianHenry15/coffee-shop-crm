@@ -8,6 +8,7 @@ import { OrganizationPlans } from "@/app/components/crm/organization-plans"
 import { OrganizationInvitations } from "@/app/components/crm/organization-invitations"
 import { getAuthConfig } from "@/app/lib/auth/config"
 import { OrganizationLeadForm } from "@/app/components/crm/organization-lead-form"
+import { WebsiteLeadConnections } from "@/app/components/crm/website-lead-connections"
 
 type Props = {
   params: Promise<{ slug: string }>
@@ -113,6 +114,17 @@ export default async function SettingsPage({ params }: Props) {
     throw new Error("Unable to load contact form settings.")
   }
 
+  const { data: websiteLeadConnections, error: websiteLeadConnectionsError } =
+    canManageLeadForm
+      ? await supabase.rpc("list_website_lead_connections", {
+          p_organization_id: organization.id,
+        })
+      : { data: [], error: null }
+
+  if (websiteLeadConnectionsError) {
+    throw new Error("Unable to load website inquiry connections.")
+  }
+
   const publicSiteUrl = canManageLeadForm ? getAuthConfig().siteUrl : ""
   const { data: invitations, error: invitationsError } = canEdit
     ? await supabase.rpc("list_organization_invitations", {
@@ -186,6 +198,14 @@ export default async function SettingsPage({ params }: Props) {
               slug={slug}
               siteUrl={publicSiteUrl}
               initialForm={leadForm}
+            />
+
+            <WebsiteLeadConnections
+              slug={slug}
+              siteUrl={publicSiteUrl}
+              connections={websiteLeadConnections ?? []}
+              formConfigured={leadForm !== null}
+              formEnabled={leadForm?.enabled ?? false}
             />
           </section>
         )}
