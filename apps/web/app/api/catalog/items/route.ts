@@ -46,6 +46,7 @@ export async function GET(request: Request) {
           name,
           slug,
           summary,
+          attributes,
           price_mode,
           price_cents,
           currency,
@@ -88,6 +89,7 @@ export async function GET(request: Request) {
         name: item.name,
         slug: item.slug,
         summary: item.summary,
+        attributes: item.attributes,
         kind: item.catalog_template_versions.catalog_templates.kind,
         pricing: {
           mode: item.price_mode,
