@@ -16,7 +16,9 @@
     "db:stop": "supabase stop",
     "db:status": "supabase status",
     "db:reset": "supabase db reset",
-    "db:types": "supabase gen types typescript --local > packages/database/src/database.types.ts"
+    "db:types": "supabase gen types typescript --local > packages/database/src/database.types.ts",
+    "db:prod:preview": "supabase db push --linked --dry-run",
+    "db:prod:push": "supabase db push --linked"
   },
   "keywords": [],
   "author": "",

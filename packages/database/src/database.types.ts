@@ -1175,6 +1175,9 @@ isOneToOne: false
 "has_current_legal_acceptance":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"import_catalog_draft":
+{ Args: { "p_item": Json,"p_organization_id": string,"p_source": string,"p_template": Json }; Returns: string
+                           },
 "issue_estimate_review_link":
 { Args: { "p_estimate_id": string,"p_organization_id": string,"p_token_hash": string }; Returns: string
                            },
