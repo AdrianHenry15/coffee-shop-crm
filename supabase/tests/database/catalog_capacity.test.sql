@@ -3,7 +3,7 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 
-SELECT plan(20);
+SELECT plan(35);
 
 RESET ROLE;
 SELECT set_config('request.jwt.claim.sub', '', true);
@@ -486,6 +486,347 @@ SELECT is(
   ),
   2::bigint,
   'Deleting a gallery record does not erase its storage accounting'
+);
+
+-- =========================================================
+-- Partner catalog capacity
+-- Continue using the transaction-scoped organization above.
+-- =========================================================
+
+-- 21. Standard organizations retain configured plan limits.
+SELECT results_eq(
+  $$
+    SELECT resource,
+      private.get_catalog_capacity_limit(
+        current_setting('test.capacity_org')::uuid,
+        resource
+      )
+    FROM (
+      VALUES
+        ('templates'),
+        ('template_versions'),
+        ('items'),
+        ('image_slots'),
+        ('sections')
+    ) AS resources(resource)
+    ORDER BY resource
+  $$,
+  $$
+    SELECT resource, capacity
+    FROM (
+      VALUES
+        ('templates', 2),
+        ('template_versions', 2),
+        ('items', 2),
+        ('image_slots', 2),
+        ('sections', 2)
+    ) AS expected(resource, capacity)
+    ORDER BY resource
+  $$,
+  'Standard Free organizations retain configured capacity'
+);
+
+INSERT INTO public.organization_benefits (
+  organization_id,
+  partner_granted_at
+)
+VALUES (
+  current_setting('test.capacity_org')::uuid,
+  now()
+)
+ON CONFLICT (organization_id) DO UPDATE
+SET partner_granted_at = EXCLUDED.partner_granted_at,
+    maintenance_starts_at = NULL,
+    maintenance_ends_at = NULL;
+
+-- 22. Permanent Partner allowances apply to every resource.
+SELECT results_eq(
+  $$
+    SELECT resource,
+      private.get_catalog_capacity_limit(
+        current_setting('test.capacity_org')::uuid,
+        resource
+      )
+    FROM (
+      VALUES
+        ('templates'),
+        ('template_versions'),
+        ('items'),
+        ('image_slots'),
+        ('sections')
+    ) AS resources(resource)
+    ORDER BY resource
+  $$,
+  $$
+    SELECT resource, capacity
+    FROM (
+      VALUES
+        ('templates', 25),
+        ('template_versions', 50),
+        ('items', 250),
+        ('image_slots', 500),
+        ('sections', 30)
+    ) AS expected(resource, capacity)
+    ORDER BY resource
+  $$,
+  'Partner minimums apply to every catalog resource'
+);
+
+-- 23. Exercise the real allocation trigger.
+SELECT lives_ok(
+  $$
+    INSERT INTO public.catalog_items (
+      organization_id, template_version_id, name, slug
+    )
+    VALUES (
+      current_setting('test.capacity_org')::uuid,
+      current_setting('test.capacity_version')::uuid,
+      'Partner capacity item',
+      'partner-capacity-item'
+    )
+  $$,
+  'Partner benefits permit allocation above the Free limit'
+);
+
+UPDATE public.organization_benefits
+SET maintenance_starts_at = now() - interval '1 day',
+    maintenance_ends_at = now() + interval '1 day'
+WHERE organization_id = current_setting('test.capacity_org')::uuid;
+
+-- 24. Active maintenance grants Partner+.
+SELECT results_eq(
+  $$
+    SELECT resource,
+      private.get_catalog_capacity_limit(
+        current_setting('test.capacity_org')::uuid,
+        resource
+      )
+    FROM (
+      VALUES
+        ('templates'),
+        ('template_versions'),
+        ('items'),
+        ('image_slots'),
+        ('sections')
+    ) AS resources(resource)
+    ORDER BY resource
+  $$,
+  $$
+    SELECT resource, capacity
+    FROM (
+      VALUES
+        ('templates', 100),
+        ('template_versions', 100),
+        ('items', 1000),
+        ('image_slots', 2000),
+        ('sections', 30)
+    ) AS expected(resource, capacity)
+    ORDER BY resource
+  $$,
+  'Active maintenance applies every Partner+ minimum'
+);
+
+UPDATE public.organization_benefits
+SET maintenance_starts_at = now() + interval '1 day',
+    maintenance_ends_at = now() + interval '2 days'
+WHERE organization_id = current_setting('test.capacity_org')::uuid;
+
+-- 25. Future maintenance does not activate early.
+SELECT is(
+  private.get_catalog_capacity_limit(
+    current_setting('test.capacity_org')::uuid,
+    'image_slots'
+  ),
+  500,
+  'Future maintenance retains permanent Partner capacity'
+);
+
+UPDATE public.organization_benefits
+SET maintenance_starts_at = now() - interval '1 day',
+    maintenance_ends_at = now()
+WHERE organization_id = current_setting('test.capacity_org')::uuid;
+
+-- 26. The end boundary is exclusive.
+SELECT is(
+  private.get_catalog_capacity_limit(
+    current_setting('test.capacity_org')::uuid,
+    'image_slots'
+  ),
+  500,
+  'Maintenance ending now no longer grants Partner+'
+);
+
+UPDATE public.organization_benefits
+SET maintenance_starts_at = now(),
+    maintenance_ends_at = now() + interval '1 day'
+WHERE organization_id = current_setting('test.capacity_org')::uuid;
+
+-- 27. The start boundary is inclusive.
+SELECT is(
+  private.get_catalog_capacity_limit(
+    current_setting('test.capacity_org')::uuid,
+    'image_slots'
+  ),
+  2000,
+  'Maintenance starting now grants Partner+'
+);
+
+UPDATE public.organization_subscriptions
+SET plan_id = 'pro'
+WHERE organization_id = current_setting('test.capacity_org')::uuid;
+
+-- 28. Compare against configured paid limits independently.
+SELECT results_eq(
+  $$
+    SELECT resource,
+      private.get_catalog_capacity_limit(
+        current_setting('test.capacity_org')::uuid,
+        resource
+      )
+    FROM (
+      VALUES
+        ('templates'),
+        ('template_versions'),
+        ('items'),
+        ('image_slots'),
+        ('sections')
+    ) AS resources(resource)
+    ORDER BY resource
+  $$,
+  $$
+    SELECT resource, greatest(base_capacity, benefit_capacity)
+    FROM private.catalog_capacity_limits AS limits
+    CROSS JOIN LATERAL (
+      VALUES
+        ('templates', limits.max_templates, 100),
+        ('template_versions', limits.max_versions_per_template, 100),
+        ('items', limits.max_items, 1000),
+        ('image_slots', limits.max_image_slots, 2000),
+        ('sections', limits.max_sections_per_item, 30)
+    ) AS expected(resource, base_capacity, benefit_capacity)
+    WHERE limits.plan_id = 'pro'
+    ORDER BY resource
+  $$,
+  'Partner+ preserves higher paid-plan limits'
+);
+
+UPDATE public.organization_benefits
+SET maintenance_starts_at = NULL,
+    maintenance_ends_at = NULL
+WHERE organization_id = current_setting('test.capacity_org')::uuid;
+
+-- 29. Permanent Partner must also preserve higher paid limits.
+SELECT results_eq(
+  $$
+    SELECT resource,
+      private.get_catalog_capacity_limit(
+        current_setting('test.capacity_org')::uuid,
+        resource
+      )
+    FROM (
+      VALUES
+        ('templates'),
+        ('template_versions'),
+        ('items'),
+        ('image_slots'),
+        ('sections')
+    ) AS resources(resource)
+    ORDER BY resource
+  $$,
+  $$
+    SELECT resource, greatest(base_capacity, benefit_capacity)
+    FROM private.catalog_capacity_limits AS limits
+    CROSS JOIN LATERAL (
+      VALUES
+        ('templates', limits.max_templates, 25),
+        ('template_versions', limits.max_versions_per_template, 50),
+        ('items', limits.max_items, 250),
+        ('image_slots', limits.max_image_slots, 500),
+        ('sections', limits.max_sections_per_item, 30)
+    ) AS expected(resource, base_capacity, benefit_capacity)
+    WHERE limits.plan_id = 'pro'
+    ORDER BY resource
+  $$,
+  'Partner preserves higher paid-plan limits'
+);
+
+UPDATE public.organization_benefits
+SET partner_granted_at = NULL
+WHERE organization_id = current_setting('test.capacity_org')::uuid;
+
+-- 30. Revocation restores the paid plan's ordinary capacity.
+SELECT is(
+  private.get_catalog_capacity_limit(
+    current_setting('test.capacity_org')::uuid,
+    'image_slots'
+  ),
+  (
+    SELECT max_image_slots
+    FROM private.catalog_capacity_limits
+    WHERE plan_id = 'pro'
+  ),
+  'Removing Partner benefits retains paid-plan capacity'
+);
+
+UPDATE public.organization_subscriptions
+SET plan_id = 'free'
+WHERE organization_id = current_setting('test.capacity_org')::uuid;
+
+-- 31. Existing records survive returning to a lower limit.
+SELECT is(
+  (
+    SELECT count(*)
+    FROM public.catalog_items
+    WHERE organization_id = current_setting('test.capacity_org')::uuid
+  ),
+  3::bigint,
+  'Existing catalog items remain after capacity decreases'
+);
+
+-- 32. Further allocations are blocked while above capacity.
+SELECT throws_ok(
+  $$
+    INSERT INTO public.catalog_items (
+      organization_id, template_version_id, name, slug
+    )
+    VALUES (
+      current_setting('test.capacity_org')::uuid,
+      current_setting('test.capacity_version')::uuid,
+      'Blocked after benefit removal',
+      'blocked-after-benefit-removal'
+    )
+  $$,
+  'P0001',
+  'Catalog limit reached for items',
+  'Removing benefits blocks further over-limit allocations'
+);
+
+-- 33–35. Capacity resolution remains internal.
+SELECT ok(
+  NOT has_function_privilege(
+    'authenticated',
+    'private.get_catalog_capacity_limit(uuid,text)',
+    'EXECUTE'
+  ),
+  'Authenticated users cannot directly execute the capacity helper'
+);
+
+SELECT ok(
+  NOT has_function_privilege(
+    'anon',
+    'private.get_catalog_capacity_limit(uuid,text)',
+    'EXECUTE'
+  ),
+  'Anonymous users cannot execute the capacity helper'
+);
+
+SELECT ok(
+  NOT has_function_privilege(
+    'service_role',
+    'private.get_catalog_capacity_limit(uuid,text)',
+    'EXECUTE'
+  ),
+  'The service role receives no direct helper execution grant'
 );
 
 SELECT * FROM finish();
