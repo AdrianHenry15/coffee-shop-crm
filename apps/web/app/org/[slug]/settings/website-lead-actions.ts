@@ -88,8 +88,8 @@ async function issueKey(
     key,
     message:
       command.operation === "create"
-        ? "Connection created disabled. Copy its key before leaving this page."
-        : "Key replaced. The previous key no longer works. Update your website with the new key.",
+        ? "Connection created. Copy and save your API key now. After configuring your website, click Enable to start receiving inquiries."
+        : "API key replaced. The previous key no longer works. Update your website’s configuration with the new key.",
   }
 }
 
