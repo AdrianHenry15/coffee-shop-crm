@@ -1125,6 +1125,9 @@ isOneToOne: false
 "create_organization_invitation":
 { Args: { "p_email": string,"p_organization_id": string,"p_role": string }; Returns: string
                            },
+"create_platform_workspace":
+{ Args: { "p_email": string,"p_name": string,"p_request_id": string,"p_slug": string,"p_timezone": string }; Returns: string
+                           },
 "delete_estimate":
 { Args: { "p_estimate_id": string,"p_organization_id": string }; Returns: undefined
                            },

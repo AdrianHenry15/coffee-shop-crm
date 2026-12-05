@@ -60,6 +60,12 @@ export default async function OrganizationsPage({
         </p>
       </div>
 
+      <Link
+        href="/admin/organizations/new"
+        className="inline-flex rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90">
+        Create client workspace
+      </Link>
+
       <form action="/admin/organizations" method="get" className="flex gap-2">
         <input
           name="search"
