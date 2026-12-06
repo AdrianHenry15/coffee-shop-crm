@@ -228,7 +228,7 @@ export default async function CatalogItemPage({
         </div>
 
         {item.summary && (
-          <p className="max-w-3xl whitespace-pre-wrap wrap-break-word text-sm leading-6 text-muted">
+          <p className="max-w-3xl whitespace-normal wrap-break-word text-sm leading-6 text-muted">
             {item.summary}
           </p>
         )}
@@ -288,7 +288,7 @@ export default async function CatalogItemPage({
           </h2>
 
           {section.kind === "text" && (
-            <p className="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-muted">
+            <p className="whitespace-pre-line wrap-break-word text-sm leading-relaxed text-muted">
               {section.content.text}
             </p>
           )}
