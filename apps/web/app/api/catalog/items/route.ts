@@ -51,7 +51,7 @@ export async function GET(request: Request) {
           price_cents,
           currency,
           catalog_template_versions!inner(
-            catalog_templates!inner(kind, archived_at)
+            catalog_templates!inner(id, name, kind, archived_at)
           )
         `,
       )
@@ -91,6 +91,10 @@ export async function GET(request: Request) {
         summary: item.summary,
         attributes: item.attributes,
         kind: item.catalog_template_versions.catalog_templates.kind,
+        template: {
+          id: item.catalog_template_versions.catalog_templates.id,
+          name: item.catalog_template_versions.catalog_templates.name,
+        },
         pricing: {
           mode: item.price_mode,
           amountCents: item.price_cents,
