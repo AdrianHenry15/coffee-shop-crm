@@ -7,20 +7,33 @@ import { useRouter } from "next/navigation"
 type Props = {
   status: "draft" | "published"
   editUrl: string
+  hasWorkingDraft?: boolean
   onChangeStatus: () => Promise<{ error?: string }>
 }
 
 export function CatalogPublicationControls({
   status,
   editUrl,
+  hasWorkingDraft = false,
   onChangeStatus,
 }: Props) {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
+  const offlineBlocked = status === "published" && hasWorkingDraft
+
   function handleStatusChange() {
-    if (pending) return
+    if (pending || offlineBlocked) return
+
+    if (
+      status === "published" &&
+      !window.confirm(
+        "Take this product offline? It will stop appearing through the website catalog connection and become a draft.",
+      )
+    ) {
+      return
+    }
 
     setError(null)
 
@@ -30,6 +43,7 @@ export function CatalogPublicationControls({
 
         if (result.error) {
           setError(result.error)
+          return
         }
 
         router.refresh()
@@ -43,14 +57,21 @@ export function CatalogPublicationControls({
     <section className="space-y-4 rounded-xl border border-border bg-surface p-6">
       <div className="space-y-2">
         <h2 className="font-mono text-lg font-semibold text-foreground">
-          Publication
+          {status === "draft" ? "Publication" : "Website availability"}
         </h2>
 
         <p className="text-sm text-muted">
           {status === "draft"
-            ? "Save your changes before publishing. All required custom fields must be completed."
-            : "Move this item back to draft before editing its details."}
+            ? "Save your changes before publishing. Complete all required custom fields."
+            : "Use Edit product above to prepare changes while the current version stays live."}
         </p>
+
+        {offlineBlocked && (
+          <p className="text-sm text-muted">
+            Publish or discard the working draft before taking this product
+            offline.
+          </p>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -64,14 +85,18 @@ export function CatalogPublicationControls({
 
         <button
           type="button"
-          disabled={pending}
+          disabled={pending || offlineBlocked}
           onClick={handleStatusChange}
-          className="rounded-lg bg-primary px-4 py-3 text-sm font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">
+          className={
+            status === "draft"
+              ? "rounded-lg bg-primary px-4 py-3 text-sm font-medium text-primary-foreground disabled:opacity-50"
+              : "rounded-lg border border-border px-4 py-3 text-sm font-medium text-foreground hover:bg-surface-secondary disabled:opacity-50"
+          }>
           {pending
             ? "Updating..."
             : status === "draft"
               ? "Publish item"
-              : "Move to draft"}
+              : "Take offline"}
         </button>
       </div>
 

@@ -53,17 +53,23 @@ export type Database = {
                   ]
                 },"catalog_item_images": {
                   Row: {
-                    "alt_text": string,"created_at": string,"file_extension": string,"id": string,"item_id": string,"object_path": string | null,"organization_id": string,"position": number,"updated_at": string
+                    "alt_text": string,"created_at": string,"file_extension": string,"id": string,"item_id": string,"object_path": string | null,"organization_id": string,"position": number,"updated_at": string,"working_draft_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "alt_text"?: string,"created_at"?: string,"file_extension": string,"id"?: string,"item_id": string,"object_path"?: never,"organization_id": string,"position"?: number,"updated_at"?: string
+                    "alt_text"?: string,"created_at"?: string,"file_extension": string,"id"?: string,"item_id": string,"object_path"?: never,"organization_id": string,"position"?: number,"updated_at"?: string,"working_draft_id"?: string | null
                   }
                   Update: {
-                    "alt_text"?: string,"created_at"?: string,"file_extension"?: string,"id"?: string,"item_id"?: string,"object_path"?: never,"organization_id"?: string,"position"?: number,"updated_at"?: string
+                    "alt_text"?: string,"created_at"?: string,"file_extension"?: string,"id"?: string,"item_id"?: string,"object_path"?: never,"organization_id"?: string,"position"?: number,"updated_at"?: string,"working_draft_id"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "catalog_image_working_draft_fk"
+      columns: ["working_draft_id","item_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "catalog_item_working_drafts"
+      referencedColumns: ["id","item_id","organization_id"]
+    },{
       foreignKeyName: "catalog_item_images_item_fk"
       columns: ["item_id","organization_id"]
 isOneToOne: false
@@ -85,6 +91,26 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "catalog_section_item_same_organization"
+      columns: ["item_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "catalog_items"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+                },"catalog_item_working_drafts": {
+                  Row: {
+                    "base_snapshot": NonNullable<Json>,"created_at": string,"created_by": string | null,"id": string,"images": NonNullable<Json>,"item_data": NonNullable<Json>,"item_id": string,"organization_id": string,"revision": number,"sections": NonNullable<Json>,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "base_snapshot": NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"id"?: string,"images": NonNullable<Json>,"item_data": NonNullable<Json>,"item_id": string,"organization_id": string,"revision"?: number,"sections": NonNullable<Json>,"updated_at"?: string
+                  }
+                  Update: {
+                    "base_snapshot"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"id"?: string,"images"?: NonNullable<Json>,"item_data"?: NonNullable<Json>,"item_id"?: string,"organization_id"?: string,"revision"?: number,"sections"?: NonNullable<Json>,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "catalog_working_draft_item_fk"
       columns: ["item_id","organization_id"]
 isOneToOne: false
       referencedRelation: "catalog_items"
@@ -1082,6 +1108,12 @@ isOneToOne: false
 "associate_stripe_customer":
 { Args: { "customer_id": string,"org_id": string }; Returns: string
                            },
+"begin_catalog_item_working_draft":
+{ Args: { "p_item_id": string,"p_organization_id": string }; Returns: string
+                           },
+"catalog_working_draft_editor_action":
+{ Args: { "p_action": string,"p_draft_id": string,"p_expected_revision": number,"p_item_id": string,"p_organization_id": string,"p_payload"?: Json }; Returns: Json
+                           },
 "claim_catalog_image_cleanup":
 { Args: { "p_limit"?: number }; Returns: {
               "lease_token": string,"object_path": string
@@ -1204,8 +1236,19 @@ isOneToOne: false
 "onboard_organization":
 { Args: { "p_address": string,"p_email": string,"p_name": string,"p_phone": string,"p_slug": string,"p_timezone": string,"p_website": string }; Returns: string
                            },
+"publish_catalog_item_working_draft":
+{ Args: { "p_expected_revision": number,"p_item_id": string,"p_organization_id": string }; Returns: string
+                           },
+"release_catalog_working_draft_image":
+{ Args: { "p_expected_revision": number,"p_image_id": string,"p_item_id": string,"p_organization_id": string }; Returns: boolean
+                           },
 "remove_organization_member":
 { Args: { "p_member_id": string,"p_organization_id": string }; Returns: undefined
+                           },
+"reserve_catalog_working_draft_image":
+{ Args: { "p_expected_revision": number,"p_file_extension": string,"p_item_id": string,"p_organization_id": string }; Returns: {
+              "id": string,"object_path": string
+            }[]
                            },
 "respond_to_estimate_review":
 { Args: { "p_response": string,"p_token_hash": string }; Returns: string
@@ -1224,6 +1267,15 @@ isOneToOne: false
                            },
 "save_catalog_item_sections":
 { Args: { "p_expected_updated_at": string,"p_item_id": string,"p_organization_id": string,"p_sections": Json }; Returns: undefined
+                           },
+"save_catalog_item_working_draft":
+{ Args: { "p_expected_revision": number,"p_item_data": Json,"p_item_id": string,"p_organization_id": string,"p_sections": Json }; Returns: number
+                           },
+"save_catalog_working_draft_gallery":
+{ Args: { "p_expected_revision": number,"p_images": Json,"p_item_id": string,"p_organization_id": string }; Returns: number
+                           },
+"save_complete_catalog_working_draft":
+{ Args: { "p_expected_revision": number,"p_images": Json,"p_item_data": Json,"p_item_id": string,"p_organization_id": string,"p_sections": Json }; Returns: number
                            },
 "set_catalog_primary_image":
 { Args: { "p_image_id": string,"p_item_id": string,"p_organization_id": string }; Returns: undefined

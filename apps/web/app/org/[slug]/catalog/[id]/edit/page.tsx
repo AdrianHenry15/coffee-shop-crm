@@ -13,6 +13,7 @@ import {
 import { CatalogSectionEditor } from "@/app/components/crm/catalog/catalog-section-editor"
 import { parseCatalogSections } from "@/app/lib/catalog/sections"
 import { saveCatalogSections } from "../../section-actions"
+import { CatalogWorkingDraftPage } from "@/app/components/crm/catalog/catalog-working-draft-page"
 
 export default async function EditCatalogItemPage({
   params,
@@ -45,6 +46,10 @@ export default async function EditCatalogItemPage({
     notFound()
   }
 
+  if (item.status === "published") {
+    return <CatalogWorkingDraftPage slug={slug} itemId={item.id} />
+  }
+
   if (item.status !== "draft") {
     redirect(catalogUrl)
   }
@@ -75,6 +80,7 @@ export default async function EditCatalogItemPage({
     .from("catalog_item_images")
     .select("id, object_path, alt_text, position, created_at")
     .eq("organization_id", organization.id)
+    .is("working_draft_id", null)
     .eq("item_id", item.id)
     .order("position", { ascending: true })
     .order("created_at", { ascending: true })
