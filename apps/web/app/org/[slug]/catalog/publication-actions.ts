@@ -34,6 +34,16 @@ async function changePublicationStatus(
   if (error) {
     console.error("Unable to change catalog publication status:", error)
 
+    if (
+      nextStatus === "draft" &&
+      error.message ===
+        "Publish or discard the working draft before taking this product offline"
+    ) {
+      return {
+        error:
+          "Publish or discard the working draft before taking this product offline.",
+      }
+    }
     return {
       error:
         nextStatus === "published"

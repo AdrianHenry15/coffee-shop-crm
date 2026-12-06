@@ -9,6 +9,7 @@ import {
   unpublishCatalogItem,
 } from "../publication-actions"
 import { parseCatalogSections } from "@/app/lib/catalog/sections"
+import { BeginCatalogWorkingDraftButton } from "@/app/components/crm/catalog/begin-catalog-working-draft-button"
 
 function formatAttribute(
   value: CatalogAttributes[string] | undefined,
@@ -61,6 +62,23 @@ export default async function CatalogItemPage({
     notFound()
   }
 
+  let hasWorkingDraft = false
+
+  if (canManage && item.status === "published") {
+    const { data: workingDraft, error: workingDraftError } = await supabase
+      .from("catalog_item_working_drafts")
+      .select("id")
+      .eq("organization_id", organization.id)
+      .eq("item_id", item.id)
+      .maybeSingle()
+
+    if (workingDraftError) {
+      throw new Error("Unable to check the product's working draft.")
+    }
+
+    hasWorkingDraft = Boolean(workingDraft)
+  }
+
   const [versionResult, imagesResult, sectionsResult] = await Promise.all([
     supabase
       .from("catalog_template_versions")
@@ -74,6 +92,7 @@ export default async function CatalogItemPage({
       .select("id, object_path, alt_text, position, created_at")
       .eq("item_id", item.id)
       .eq("organization_id", organization.id)
+      .is("working_draft_id", null)
       .order("position", { ascending: true })
       .order("created_at", { ascending: true })
       .order("id", { ascending: true }),
@@ -162,73 +181,101 @@ export default async function CatalogItemPage({
         : "Price unavailable"
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       <header className="space-y-4">
         <Link
           href={`/org/${slug}/catalog`}
-          className="text-sm text-primary hover:underline">
+          className="inline-flex text-sm text-primary hover:underline">
           ← Catalog
         </Link>
 
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-3">
-            <h1 className="font-mono text-3xl font-semibold text-foreground">
-              {item.name}
-            </h1>
+        <div className="grid min-w-0 gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+          <div className="min-w-0 space-y-2">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h1 className="min-w-0 wrap-break-word font-mono text-2xl font-semibold text-foreground sm:text-3xl">
+                {item.name}
+              </h1>
 
-            {item.summary && (
-              <p className="max-w-3xl whitespace-pre-wrap text-sm text-muted">
-                {item.summary}
-              </p>
-            )}
+              <span className="shrink-0 rounded-full bg-primary/10 px-3 py-1 font-mono text-xs capitalize text-primary">
+                {item.status === "published" ? "Live" : item.status}
+              </span>
+            </div>
 
-            <p className="text-xl font-semibold text-foreground">
+            <p className="text-lg font-semibold text-foreground">
               {priceLabel}
             </p>
           </div>
 
-          <span className="rounded-full bg-primary/10 px-3 py-1 font-mono text-xs capitalize text-primary">
-            {item.status}
-          </span>
+          {canManage && (
+            <div className="flex min-w-0 flex-col items-start gap-2 sm:max-w-64 sm:items-end">
+              {item.status === "published" && (
+                <BeginCatalogWorkingDraftButton slug={slug} itemId={item.id} />
+              )}
+
+              {item.status === "draft" && (
+                <Link
+                  href={`/org/${slug}/catalog/${item.id}/edit`}
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-secondary">
+                  Edit draft
+                </Link>
+              )}
+
+              {hasWorkingDraft && (
+                <p className="text-xs text-muted">Working draft available</p>
+              )}
+            </div>
+          )}
         </div>
 
-        <p className="text-xs text-muted">
+        {item.summary && (
+          <p className="max-w-3xl whitespace-normal wrap-break-word text-sm leading-6 text-muted">
+            {item.summary}
+          </p>
+        )}
+
+        <p className="text-xs leading-5 text-muted">
           Workspace preview. Public website access is configured separately.
         </p>
       </header>
 
       {images.length > 0 && (
-        <section aria-label="Item images" className="grid gap-4 sm:grid-cols-2">
-          {images.map((image, index) => {
-            const url = image.object_path
-              ? signedUrls.get(image.object_path)
-              : null
+        <section
+          aria-label="Item images"
+          className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {images
+            .flatMap((image) => {
+              const url = image.object_path
+                ? signedUrls.get(image.object_path)
+                : null
 
-            if (!url) return null
-
-            return (
+              return url ? [{ ...image, url }] : []
+            })
+            .map((image, index) => (
               <figure
                 key={image.id}
-                className={`overflow-hidden rounded-xl border border-border bg-surface ${
-                  index === 0 ? "sm:col-span-2" : ""
+                className={`min-w-0 overflow-hidden rounded-xl border border-border bg-surface ${
+                  index === 0 ? "col-span-full" : ""
                 }`}>
-                <div className="relative aspect-video">
+                <div
+                  className={
+                    index === 0
+                      ? "relative h-64 w-full sm:h-80 lg:h-96"
+                      : "relative aspect-square w-full"
+                  }>
                   <Image
-                    src={url}
+                    src={image.url}
                     alt={image.alt_text}
                     fill
                     unoptimized
-                    sizes={
+                    className={
                       index === 0
-                        ? "(max-width: 768px) 100vw, 1000px"
-                        : "(max-width: 640px) 100vw, 500px"
+                        ? "object-contain p-4 sm:p-6"
+                        : "object-contain p-3"
                     }
-                    className="object-contain p-4"
                   />
                 </div>
               </figure>
-            )
-          })}
+            ))}
         </section>
       )}
 
@@ -241,7 +288,7 @@ export default async function CatalogItemPage({
           </h2>
 
           {section.kind === "text" && (
-            <p className="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-muted">
+            <p className="whitespace-pre-line wrap-break-word text-sm leading-relaxed text-muted">
               {section.content.text}
             </p>
           )}
@@ -332,6 +379,7 @@ export default async function CatalogItemPage({
         (item.status === "draft" || item.status === "published") && (
           <CatalogPublicationControls
             key={item.status}
+            hasWorkingDraft={hasWorkingDraft}
             status={item.status}
             editUrl={`/org/${slug}/catalog/${item.id}/edit`}
             onChangeStatus={
