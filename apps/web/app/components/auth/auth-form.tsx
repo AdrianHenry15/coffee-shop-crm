@@ -1,10 +1,11 @@
 "use client"
 
-import { useState, useTransition, type FormEvent } from "react"
+import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { login, signup } from "@/app/auth/actions"
 import Link from "next/link"
 import { AuthCaptcha } from "@/app/components/auth/auth-captcha"
+import { PasswordInput } from "./password-input"
 
 type Props = {
   mode: "login" | "signup"
@@ -21,7 +22,7 @@ export function AuthForm({ mode }: Props) {
 
   const isSignup = mode === "signup"
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: React.ChangeEvent<HTMLFormElement>) {
     event.preventDefault()
 
     if (pending) return
@@ -149,10 +150,9 @@ export function AuthForm({ mode }: Props) {
             Password
           </label>
 
-          <input
+          <PasswordInput
             id="password"
             name="password"
-            type="password"
             autoComplete={isSignup ? "new-password" : "current-password"}
             required
             minLength={isSignup ? 8 : undefined}

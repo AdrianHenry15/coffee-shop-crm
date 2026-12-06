@@ -131,6 +131,7 @@ export async function loadWebsiteCatalogImages(
     .from("catalog_item_images")
     .select("id, item_id, object_path, alt_text, position, created_at")
     .eq("organization_id", organizationId)
+    .is("working_draft_id", null)
     .in("item_id", itemIds)
     .order("position", { ascending: true })
     .order("created_at", { ascending: true })

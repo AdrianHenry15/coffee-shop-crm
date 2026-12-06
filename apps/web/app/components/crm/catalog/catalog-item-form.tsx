@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useState, useTransition } from "react"
+import { type ReactNode, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import type {
   CatalogAttributes,
@@ -10,14 +10,14 @@ import type {
   CreateCatalogItemResult,
 } from "@/app/lib/catalog/types"
 
-type TemplateOption = {
+export type TemplateOption = {
   versionId: string
   name: string
   kind: string
   fields: CatalogField[]
 }
 
-type InitialCatalogItem = {
+export type InitialCatalogItem = {
   templateVersionId: string
   name: string
   slug: string
@@ -32,6 +32,12 @@ type CatalogItemFormProps = {
   returnUrl: string
   initialItem?: InitialCatalogItem
   onSave: (formData: FormData) => Promise<CreateCatalogItemResult>
+  formId?: string
+  disabled?: boolean
+  readOnlySlug?: boolean
+  stayOnSave?: boolean
+  children?: ReactNode
+  footer?: ReactNode
 }
 
 const inputClassName =
@@ -53,6 +59,12 @@ export function CatalogItemForm({
   returnUrl,
   initialItem,
   onSave,
+  formId,
+  disabled = false,
+  readOnlySlug = false,
+  stayOnSave = false,
+  children,
+  footer,
 }: CatalogItemFormProps) {
   const router = useRouter()
 
@@ -80,14 +92,21 @@ export function CatalogItemForm({
     (entry) => entry.versionId === templateVersionId,
   )
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: React.ChangeEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    if (isPending || !template) return
+    if (isPending || disabled || !template) return
 
     setError(null)
 
-    const formData = new FormData(event.currentTarget)
+    const submitter =
+      event.nativeEvent instanceof SubmitEvent
+        ? event.nativeEvent.submitter
+        : null
+
+    const formData = submitter
+      ? new FormData(event.currentTarget, submitter)
+      : new FormData(event.currentTarget)
     const attributes: CatalogAttributes = {}
 
     for (const field of template.fields) {
@@ -140,6 +159,7 @@ export function CatalogItemForm({
           return
         }
 
+        if (stayOnSave) return
         router.push(returnUrl)
         router.refresh()
       } catch {
@@ -149,8 +169,10 @@ export function CatalogItemForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <fieldset disabled={isPending} className="space-y-6 disabled:opacity-60">
+    <form id={formId} onSubmit={handleSubmit} className="space-y-6">
+      <fieldset
+        disabled={isPending || disabled}
+        className="space-y-6 disabled:opacity-60">
         <section className="space-y-5 rounded-xl border border-border bg-surface p-6">
           <h2 className="font-mono text-lg font-semibold text-foreground">
             Item details
@@ -297,6 +319,7 @@ export function CatalogItemForm({
 
             <input
               id="slug"
+              readOnly={readOnlySlug}
               name="slug"
               value={itemSlug}
               onChange={(event) => {
@@ -446,7 +469,9 @@ export function CatalogItemForm({
                   <select
                     id={id}
                     name={inputName}
-                    defaultValue=""
+                    defaultValue={
+                      typeof initialValue === "string" ? initialValue : ""
+                    }
                     aria-describedby={field.help ? helpId : undefined}
                     className={inputClassName}>
                     <option value="">Choose an option</option>
@@ -498,29 +523,32 @@ export function CatalogItemForm({
           })}
         </section>
 
+        {children}
         {error && (
           <p role="alert" className="text-sm text-red-600">
             {error}
           </p>
         )}
 
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="submit"
-            className="rounded-lg bg-primary px-5 py-3 text-sm font-medium text-primary-foreground disabled:cursor-not-allowed">
-            {isPending
-              ? "Saving..."
-              : initialItem
-                ? "Save changes"
-                : "Save draft"}
-          </button>
+        {footer ?? (
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              className="rounded-lg bg-primary px-5 py-3 text-sm font-medium text-primary-foreground disabled:cursor-not-allowed">
+              {isPending
+                ? "Saving..."
+                : initialItem
+                  ? "Save changes"
+                  : "Save draft"}
+            </button>
 
-          <Link
-            href={returnUrl}
-            className="rounded-lg border border-border px-5 py-3 text-sm font-medium text-foreground">
-            Cancel
-          </Link>
-        </div>
+            <Link
+              href={returnUrl}
+              className="rounded-lg border border-border px-5 py-3 text-sm font-medium text-foreground">
+              Cancel
+            </Link>
+          </div>
+        )}
       </fieldset>
     </form>
   )

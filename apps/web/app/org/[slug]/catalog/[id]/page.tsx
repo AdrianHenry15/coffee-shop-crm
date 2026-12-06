@@ -9,6 +9,7 @@ import {
   unpublishCatalogItem,
 } from "../publication-actions"
 import { parseCatalogSections } from "@/app/lib/catalog/sections"
+import { BeginCatalogWorkingDraftButton } from "@/app/components/crm/catalog/begin-catalog-working-draft-button"
 
 function formatAttribute(
   value: CatalogAttributes[string] | undefined,
@@ -61,6 +62,23 @@ export default async function CatalogItemPage({
     notFound()
   }
 
+  let hasWorkingDraft = false
+
+  if (canManage && item.status === "published") {
+    const { data: workingDraft, error: workingDraftError } = await supabase
+      .from("catalog_item_working_drafts")
+      .select("id")
+      .eq("organization_id", organization.id)
+      .eq("item_id", item.id)
+      .maybeSingle()
+
+    if (workingDraftError) {
+      throw new Error("Unable to check the product's working draft.")
+    }
+
+    hasWorkingDraft = Boolean(workingDraft)
+  }
+
   const [versionResult, imagesResult, sectionsResult] = await Promise.all([
     supabase
       .from("catalog_template_versions")
@@ -74,6 +92,7 @@ export default async function CatalogItemPage({
       .select("id, object_path, alt_text, position, created_at")
       .eq("item_id", item.id)
       .eq("organization_id", organization.id)
+      .is("working_draft_id", null)
       .order("position", { ascending: true })
       .order("created_at", { ascending: true })
       .order("id", { ascending: true }),
@@ -187,9 +206,27 @@ export default async function CatalogItemPage({
             </p>
           </div>
 
-          <span className="rounded-full bg-primary/10 px-3 py-1 font-mono text-xs capitalize text-primary">
-            {item.status}
-          </span>
+          <div className="flex flex-col items-end gap-3">
+            <span className="rounded-full bg-primary/10 px-3 py-1 font-mono text-xs capitalize text-primary">
+              {item.status === "published" ? "Live" : item.status}
+            </span>
+
+            {canManage && item.status === "published" && (
+              <BeginCatalogWorkingDraftButton slug={slug} itemId={item.id} />
+            )}
+
+            {hasWorkingDraft && (
+              <p className="text-xs text-muted">Working draft available</p>
+            )}
+
+            {canManage && item.status === "draft" && (
+              <Link
+                href={`/org/${slug}/catalog/${item.id}/edit`}
+                className="rounded-lg border border-border px-4 py-3 text-sm font-medium text-foreground hover:bg-surface-secondary">
+                Edit draft
+              </Link>
+            )}
+          </div>
         </div>
 
         <p className="text-xs text-muted">
@@ -332,6 +369,7 @@ export default async function CatalogItemPage({
         (item.status === "draft" || item.status === "published") && (
           <CatalogPublicationControls
             key={item.status}
+            hasWorkingDraft={hasWorkingDraft}
             status={item.status}
             editUrl={`/org/${slug}/catalog/${item.id}/edit`}
             onChangeStatus={
