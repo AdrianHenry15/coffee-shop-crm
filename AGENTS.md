@@ -11,7 +11,7 @@ This TypeScript/Next.js monorepo uses pnpm 12.3.4, Node 24, Turbo and Supabase. 
 
 ## Verification
 
-From the root run pnpm install --frozen-lockfile, pnpm lint, pnpm typecheck, pnpm --filter web exec next typegen, and pnpm --filter web exec tsc --noEmit. For build use pnpm --filter web build with inert test configuration consistent with .github/workflows/static-checks.yml. For database changes run local Supabase and pnpm exec supabase test db --local, never linked database operations. Local seed setup is unresolved; CI disables seed loading only in its disposable checkout. Do not copy a production database to test.
+From the root run pnpm install --frozen-lockfile, pnpm lint, pnpm typecheck, pnpm --filter web exec next typegen, and pnpm --filter web exec tsc --noEmit. For build use pnpm --filter web build with inert test configuration consistent with .github/workflows/static-checks.yml. For database changes run local Supabase with the synthetic seed enabled and run pnpm exec supabase test db --local. See supabase/README.md for local setup. Never use linked database operations or copy a production database to test.
 
 ## Review rules
 
