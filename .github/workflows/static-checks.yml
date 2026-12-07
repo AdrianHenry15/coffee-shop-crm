@@ -52,17 +52,6 @@ jobs:
           node-version: '24'
       - run: npm install --global pnpm@12.3.4
       - run: pnpm install --frozen-lockfile
-      - name: Disable unresolved development seed in disposable CI checkout
-        run: |
-          python3 - <<'PY'
-          import pathlib, re, tomllib
-          path = pathlib.Path("supabase/config.toml")
-          original = path.read_text()
-          updated, count = re.subn(r'(?m)(^\[db\.seed\][ \t]*\n(?:(?!\[)[^\n]*\n)*?^enabled[ \t]*=[ \t]*)true\b', r'\g<1>false', original)
-          if count != 1 or tomllib.loads(updated)["db"]["seed"]["enabled"] is not False:
-              raise SystemExit("Expected exactly one enabled database seed setting")
-          path.write_text(updated)
-          PY
       - name: Start isolated local Supabase
         run: pnpm db:start
       - name: Run database regression tests
