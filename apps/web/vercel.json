@@ -4,5 +4,10 @@
       "path": "/api/cron/supabase-activity",
       "schedule": "0 12 * * *"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "feature/crm-003-partner-entitlements": false
+    }
+  }
 }
