@@ -78,7 +78,7 @@ export default async function OrganizationDetailsPage({
             <h2 className="text-lg font-semibold">Subscription</h2>
 
             <p className="text-sm text-foreground/60">
-              Current CRM subscription
+              Current CRM billing plan and subscription status
             </p>
           </div>
 
@@ -102,10 +102,11 @@ export default async function OrganizationDetailsPage({
 
         <section className="space-y-4 rounded-lg border border-foreground/15 p-6">
           <div>
-            <h2 className="text-lg font-semibold">Partner Benefits</h2>
+            <h2 className="text-lg font-semibold">Legacy Partner benefits</h2>
 
             <p className="text-sm text-foreground/60">
-              TGS development and maintenance benefits
+              Manage legacy capacity benefits here. Use the operator
+              provisioning procedure for managed CRM Partner access.
             </p>
           </div>
 
@@ -118,7 +119,7 @@ export default async function OrganizationDetailsPage({
           </div>
 
           <div>
-            <p className="text-sm text-foreground/60">Partner granted</p>
+            <p className="text-sm text-foreground/60">Legacy grant date</p>
 
             <p className="mt-1">
               {formatDate(organization.partner_granted_at)}
@@ -139,10 +140,10 @@ export default async function OrganizationDetailsPage({
 
       <section className="space-y-4 rounded-lg border border-foreground/15 p-6">
         <div>
-          <h2 className="text-lg font-semibold">Maintenance Agreement</h2>
+          <h2 className="text-lg font-semibold">Legacy maintenance window</h2>
 
           <p className="text-sm text-foreground/60">
-            Active maintenance agreements provide Partner+ benefits.
+            An active window provides legacy Partner+ capacity benefits.
           </p>
         </div>
 

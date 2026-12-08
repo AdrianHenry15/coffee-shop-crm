@@ -91,8 +91,8 @@ export function MaintenanceForm({
       </div>
 
       <p className="text-xs text-foreground/60">
-        Partner+ is active from the start date until the beginning of the end
-        date, using UTC.
+        Legacy Partner+ is active from the start date until the beginning of
+        the end date, using UTC.
       </p>
 
       <div className="flex flex-wrap gap-3">
@@ -101,7 +101,7 @@ export function MaintenanceForm({
           onClick={save}
           disabled={pending}
           className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50">
-          {pending ? "Saving..." : "Save Maintenance"}
+          {pending ? "Saving..." : "Save legacy window"}
         </button>
 
         {(startDate || endDate) && (
@@ -110,7 +110,7 @@ export function MaintenanceForm({
             onClick={clear}
             disabled={pending}
             className="rounded-md border border-foreground/20 px-4 py-2 text-sm disabled:opacity-50">
-            Clear Maintenance
+            Clear legacy window
           </button>
         )}
       </div>
@@ -123,7 +123,7 @@ export function MaintenanceForm({
 
       {success && (
         <p role="status" className="text-sm text-green-600">
-          Maintenance agreement updated.
+          Legacy maintenance window updated.
         </p>
       )}
     </div>

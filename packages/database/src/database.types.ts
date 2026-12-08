@@ -1198,6 +1198,9 @@ isOneToOne: false
               "form_id": string,"title": string,"workspace_name": string
             }[]
                            },
+"grant_crm_partner_access":
+{ Args: { "agreement_ref": string,"ends_at": string,"grant_uuid": string,"org_uuid": string,"starts_at": string }; Returns: undefined
+                           },
 "grant_organization_partner":
 { Args: { "org_uuid": string }; Returns: undefined
                            },
@@ -1206,6 +1209,9 @@ isOneToOne: false
                            },
 "has_current_legal_acceptance":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"has_organization_crm_partner_access":
+{ Args: { "org_uuid": string }; Returns: boolean
                            },
 "import_catalog_draft":
 { Args: { "p_item": Json,"p_organization_id": string,"p_source": string,"p_template": Json }; Returns: string
@@ -1258,6 +1264,9 @@ isOneToOne: false
                            },
 "revoke_organization_invitation":
 { Args: { "p_invitation_id": string,"p_organization_id": string }; Returns: undefined
+                           },
+"revoke_crm_partner_access":
+{ Args: { "grant_uuid": string,"org_uuid": string }; Returns: undefined
                            },
 "revoke_organization_partner":
 { Args: { "org_uuid": string }; Returns: undefined
