@@ -26,6 +26,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm --filter web exec next typegen
       - run: pnpm --filter web exec tsc --noEmit
+      - run: node --test --test-isolation=none apps/web/tests/crm-partner-billing.test.mjs
       - name: Build web application with inert CI configuration
         env:
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54421

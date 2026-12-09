@@ -1145,6 +1145,9 @@ isOneToOne: false
 "convert_lead_to_customer":
 { Args: { "lead_uuid": string }; Returns: string
                            },
+"crm_partner_blocks_paid_upgrade":
+{ Args: { "org_uuid": string }; Returns: boolean
+                           },
 "create_catalog_template":
 { Args: { "p_description": string,"p_fields": Json,"p_kind": string,"p_name": string,"p_organization_id": string }; Returns: string
                            },
@@ -1218,6 +1221,11 @@ isOneToOne: false
                            },
 "issue_estimate_review_link":
 { Args: { "p_estimate_id": string,"p_organization_id": string,"p_token_hash": string }; Returns: string
+                           },
+"list_platform_crm_partner_grants":
+{ Args: { "org_uuid": string }; Returns: {
+              "agreement_ref": string,"ends_at": string,"grant_id": string,"starts_at": string,"status": string
+            }[]
                            },
 "list_my_organization_invitations":
 { Args: Record<PropertyKey, never>; Returns: {

@@ -150,8 +150,22 @@ export default async function BillingPage({ params }: BillingPageProps) {
     }
   }
 
-  const canUpgradeToPro =
+  const { data: pendingUpgrade, error: pendingUpgradeError } =
+    subscription.stripe_subscription_id && hasStripeCustomer
+      ? await admin
+          .from("stripe_subscription_changes")
+          .select("id")
+          .eq("organization_id", organization.id)
+          .eq("stripe_subscription_id", subscription.stripe_subscription_id)
+          .eq("change_type", "upgrade")
+          .in("status", ["pending", "awaiting_payment"])
+          .maybeSingle()
+      : { data: null, error: null }
+
+  const eligibleForNewUpgrade =
     !hasPartnerAccess &&
+    !pendingUpgrade &&
+    !pendingUpgradeError &&
     planId === "starter" &&
     stripeStatus === "active" &&
     !cancellationLabel &&
@@ -160,6 +174,11 @@ export default async function BillingPage({ params }: BillingPageProps) {
     ) &&
     cancellationStatusChecked &&
     !cancellationScheduled
+  const partnerUpgradeCheck = eligibleForNewUpgrade
+    ? await supabase.rpc("crm_partner_blocks_paid_upgrade", { org_uuid: organization.id })
+    : null
+  const canUpgradeToPro =
+    !partnerUpgradeCheck?.error && partnerUpgradeCheck?.data === false
 
   let canRecoverCheckout = Boolean(
     pendingCheckout && !pendingCheckout.stripe_session_id,
@@ -274,6 +293,14 @@ export default async function BillingPage({ params }: BillingPageProps) {
           </div>
         )}
       </section>
+
+      {pendingUpgrade && (
+        <section className="space-y-3">
+          <h2 className="text-xl font-semibold">Existing Stripe upgrade</h2>
+          <p className="text-sm text-gray-600">Check the status of a previously requested upgrade.</p>
+          <UpgradeButton slug={slug} enabled recoverOnly />
+        </section>
+      )}
 
       {canUpgradeToPro && (
         <section className="space-y-4">
