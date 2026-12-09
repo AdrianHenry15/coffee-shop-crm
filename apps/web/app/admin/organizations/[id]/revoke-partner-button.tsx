@@ -38,22 +38,23 @@ export function RevokePartnerButton({
           type="button"
           onClick={() => setConfirming(true)}
           className="rounded-md border border-red-500/50 px-4 py-2 text-sm font-medium text-red-500 hover:bg-red-500/10">
-          Revoke Partner
+          Revoke legacy benefits
         </button>
       ) : (
         <div className="space-y-3 rounded-lg border border-red-500/40 p-4">
           <h3 className="font-semibold text-red-500">
-            Confirm Partner Revocation
+            Confirm legacy benefit revocation
           </h3>
 
           <p className="text-sm text-foreground/70">
-            Revoke Partner benefits for <strong>{organizationName}</strong>?
+            Revoke legacy Partner benefits for{" "}
+            <strong>{organizationName}</strong>?
           </p>
 
           <p className="text-sm text-foreground/70">
-            This will remove Partner and Partner+ benefits, including the
-            maintenance agreement. The organization will return to its standard
-            subscription limits.
+            This removes the legacy capacity benefits and clears their
+            maintenance window. CRM access will follow the workspace’s other
+            valid entitlements.
           </p>
 
           <div className="flex flex-wrap gap-3">

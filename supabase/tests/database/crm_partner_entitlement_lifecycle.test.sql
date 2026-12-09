@@ -1,0 +1,174 @@
+BEGIN;
+
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SELECT plan(41);
+
+INSERT INTO auth.users (id, instance_id, aud, role, email, encrypted_password)
+VALUES
+  ('00000000-0000-4000-8100-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'crm-partner-owner@example.test', ''),
+  ('00000000-0000-4000-8100-000000000002', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'crm-partner-admin@example.test', ''),
+  ('00000000-0000-4000-8100-000000000003', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'crm-partner-support@example.test', ''),
+  ('00000000-0000-4000-8100-000000000004', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'crm-partner-operator@example.test', '');
+
+INSERT INTO public.platform_admins (user_id, role)
+VALUES
+  ('00000000-0000-4000-8100-000000000003', 'support'),
+  ('00000000-0000-4000-8100-000000000004', 'admin');
+
+INSERT INTO public.organizations (id, name, slug)
+VALUES
+  ('00000000-0000-4000-8100-000000000011', 'Synthetic CRM Partner A', 'synthetic-crm-partner-a'),
+  ('00000000-0000-4000-8100-000000000012', 'Synthetic CRM Partner B', 'synthetic-crm-partner-b'),
+  ('00000000-0000-4000-8100-000000000013', 'Synthetic CRM Partner expired', 'synthetic-crm-partner-expired');
+
+INSERT INTO public.organization_members (organization_id, user_id, role, status)
+VALUES
+  ('00000000-0000-4000-8100-000000000011', '00000000-0000-4000-8100-000000000001', 'owner', 'active'),
+  ('00000000-0000-4000-8100-000000000012', '00000000-0000-4000-8100-000000000002', 'admin', 'active');
+
+INSERT INTO public.stripe_checkout_reservations (organization_id, plan_id)
+VALUES ('00000000-0000-4000-8100-000000000012', 'starter');
+
+-- An old grant exercises the expiry resolver without a wall-clock wait.
+INSERT INTO private.crm_partner_entitlements (id, organization_id, starts_at, ends_at, agreement_ref, granted_at)
+VALUES (
+  '00000000-0000-4000-8100-000000000023', '00000000-0000-4000-8100-000000000013',
+  now() - interval '2 days', now(), 'test:expired', now() - interval '2 days'
+);
+
+SELECT is(private.has_crm_partner_access('00000000-0000-4000-8100-000000000013'), false, 'an ended grant is inactive');
+SELECT ok(NOT has_function_privilege('anon', 'public.has_organization_crm_partner_access(uuid)', 'EXECUTE'), 'anon cannot read managed access');
+SELECT ok(NOT has_function_privilege('anon', 'public.grant_crm_partner_access(uuid,uuid,timestamptz,timestamptz,text)', 'EXECUTE'), 'anon cannot grant managed access');
+SELECT ok(NOT has_function_privilege('service_role', 'public.grant_crm_partner_access(uuid,uuid,timestamptz,timestamptz,text)', 'EXECUTE'), 'the Stripe service role cannot provision access');
+SELECT ok(NOT has_table_privilege('service_role', 'private.crm_partner_entitlements', 'INSERT,UPDATE,DELETE'), 'the service role cannot write grant history directly');
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8100-000000000001', true);
+
+SELECT is(public.has_organization_crm_partner_access('00000000-0000-4000-8100-000000000011'), false, 'a member can read their own inactive access');
+SELECT throws_ok($$
+  SELECT public.has_organization_crm_partner_access('00000000-0000-4000-8100-000000000012')
+$$, '42501', 'Organization access denied', 'an organization owner cannot read another organization');
+SELECT throws_ok($$
+  SELECT public.grant_crm_partner_access('00000000-0000-4000-8100-000000000011', '00000000-0000-4000-8100-000000000021', now(), now() + interval '1 day', 'test:first')
+$$, '42501', 'Platform administrator access required', 'an organization owner cannot provision their own organization');
+SELECT throws_ok($$
+  SELECT public.revoke_crm_partner_access('00000000-0000-4000-8100-000000000011', '00000000-0000-4000-8100-000000000021')
+$$, '42501', 'Platform administrator access required', 'an organization owner cannot revoke a grant');
+SELECT throws_ok('SELECT * FROM private.crm_partner_entitlements', '42501', NULL, 'ordinary authenticated users cannot read raw entitlements');
+SELECT throws_ok('DELETE FROM private.crm_partner_entitlements', '42501', NULL, 'ordinary authenticated users cannot modify raw entitlements');
+SELECT is((SELECT count(*) FROM public.platform_admin_audit_logs WHERE action LIKE 'crm_partner_%'), 0::bigint, 'members cannot read entitlement audit events');
+
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8100-000000000002', true);
+SELECT throws_ok($$
+  SELECT public.grant_crm_partner_access('00000000-0000-4000-8100-000000000012', '00000000-0000-4000-8100-000000000022', now(), now() + interval '1 day', 'test:second')
+$$, '42501', 'Platform administrator access required', 'an organization admin cannot provision their own organization');
+
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8100-000000000003', true);
+SELECT throws_ok($$
+  SELECT public.grant_crm_partner_access('00000000-0000-4000-8100-000000000012', '00000000-0000-4000-8100-000000000022', now(), now() + interval '1 day', 'test:second')
+$$, '42501', 'Platform administrator access required', 'a platform support role cannot provision');
+
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8100-000000000004', true);
+SELECT throws_ok($$
+  SELECT public.grant_crm_partner_access('00000000-0000-4000-8100-000000000012', '00000000-0000-4000-8100-000000000022', now() + interval '1 day', now() + interval '2 days', 'test:second')
+$$, 'P0001', 'Reconcile the pending Stripe checkout before granting CRM Partner access', 'an unresolved checkout blocks managed provisioning');
+SELECT throws_ok($$
+  SELECT public.grant_crm_partner_access('00000000-0000-4000-8100-000000000011', '00000000-0000-4000-8100-000000000021', now(), 'infinity', 'test:first')
+$$, '22023', 'Invalid CRM Partner grant period or reference', 'an infinite grant window is rejected');
+SELECT throws_ok($$
+  SELECT public.grant_crm_partner_access('00000000-0000-4000-8100-000000000011', '00000000-0000-4000-8100-000000000021', now(), now(), 'test:first')
+$$, '22023', 'Invalid CRM Partner grant period or reference', 'an empty grant window is rejected');
+SELECT throws_ok($$
+  SELECT public.grant_crm_partner_access('00000000-0000-4000-8100-000000000011', '00000000-0000-4000-8100-000000000021', now(), now() + interval '1 day', 'name@example.test')
+$$, '22023', 'Invalid CRM Partner grant period or reference', 'an email address cannot be used as an opaque reference');
+SELECT throws_ok($$
+  SELECT public.grant_crm_partner_access('00000000-0000-4000-8100-000000000011', '00000000-0000-4000-8100-000000000021', now() - interval '2 days', now() - interval '1 day', 'test:first')
+$$, '22023', 'CRM Partner grant must end in the future', 'a newly requested grant cannot be wholly expired');
+SELECT lives_ok($$
+  SELECT public.grant_crm_partner_access('00000000-0000-4000-8100-000000000013', '00000000-0000-4000-8100-000000000023', now() - interval '2 days', now(), 'test:expired')
+$$, 'an exact replay succeeds without reactivating an expired grant');
+SELECT lives_ok($$
+  SELECT public.grant_crm_partner_access('00000000-0000-4000-8100-000000000011', '00000000-0000-4000-8100-000000000021', now() - interval '1 hour', now() + interval '1 day', 'test:first')
+$$, 'a platform operator can provision an organization they do not belong to');
+SELECT lives_ok($$
+  SELECT public.grant_crm_partner_access('00000000-0000-4000-8100-000000000011', '00000000-0000-4000-8100-000000000021', now() - interval '1 hour', now() + interval '1 day', 'test:first')
+$$, 'an exact replay succeeds for an active grant');
+SELECT throws_ok($$
+  SELECT public.grant_crm_partner_access('00000000-0000-4000-8100-000000000011', '00000000-0000-4000-8100-000000000021', now() - interval '1 hour', now() + interval '1 day', 'test:different')
+$$, '22023', 'CRM Partner grant ID already used', 'a grant ID cannot be reused for a different reference');
+SELECT throws_ok($$
+  SELECT public.grant_crm_partner_access('00000000-0000-4000-8100-000000000012', '00000000-0000-4000-8100-000000000021', now() - interval '1 hour', now() + interval '1 day', 'test:first')
+$$, '22023', 'CRM Partner grant ID already used', 'a grant ID cannot be reused for another organization');
+SELECT throws_ok($$
+  SELECT public.grant_crm_partner_access('00000000-0000-4000-8100-000000000011', '00000000-0000-4000-8100-000000000022', now(), now() + interval '2 days', 'test:overlap')
+$$, '22023', 'CRM Partner grant overlaps a pending or active grant', 'overlapping grants are rejected');
+SELECT throws_ok($$
+  SELECT public.revoke_crm_partner_access('00000000-0000-4000-8100-000000000012', '00000000-0000-4000-8100-000000000021')
+$$, 'P0002', 'CRM Partner grant not found', 'an operator cannot revoke a grant under the wrong organization ID');
+SELECT is((
+  SELECT count(*) FROM public.platform_admin_audit_logs
+  WHERE action = 'crm_partner_granted'
+    AND actor_user_id = '00000000-0000-4000-8100-000000000004'
+    AND organization_id = '00000000-0000-4000-8100-000000000011'
+    AND new_values->>'id' = '00000000-0000-4000-8100-000000000021'
+), 1::bigint, 'the active grant is audited once with the operator, organization and grant ID');
+
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8100-000000000001', true);
+SELECT is(public.has_organization_crm_partner_access('00000000-0000-4000-8100-000000000011'), true, 'a member sees active access for their organization');
+SELECT is((SELECT count(*) FROM public.platform_admin_audit_logs WHERE action = 'crm_partner_granted'), 0::bigint, 'a member cannot read grant audit history');
+
+RESET ROLE;
+SELECT set_config('request.jwt.claim.sub', '', true);
+UPDATE public.stripe_checkout_reservations SET status = 'canceled'
+WHERE organization_id = '00000000-0000-4000-8100-000000000012';
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8100-000000000004', true);
+SELECT lives_ok($$
+  SELECT public.grant_crm_partner_access('00000000-0000-4000-8100-000000000012', '00000000-0000-4000-8100-000000000022', now() + interval '1 day', now() + interval '2 days', 'test:second')
+$$, 'an operator can schedule a grant after checkout is reconciled');
+SELECT throws_ok($$
+  SELECT public.grant_crm_partner_access('00000000-0000-4000-8100-000000000012', '00000000-0000-4000-8100-000000000024', now() + interval '1 day', now() + interval '3 days', 'test:pending-overlap')
+$$, '22023', 'CRM Partner grant overlaps a pending or active grant', 'a scheduled grant also prevents overlap');
+
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8100-000000000002', true);
+SELECT is(public.has_organization_crm_partner_access('00000000-0000-4000-8100-000000000012'), false, 'a scheduled grant is inactive before its start');
+SELECT throws_ok($$
+  SELECT public.has_organization_crm_partner_access('00000000-0000-4000-8100-000000000011')
+$$, '42501', 'Organization access denied', 'another organization admin cannot read active access across tenants');
+
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8100-000000000004', true);
+SELECT lives_ok($$
+  SELECT public.revoke_crm_partner_access('00000000-0000-4000-8100-000000000011', '00000000-0000-4000-8100-000000000021')
+$$, 'an operator can revoke an active grant');
+SELECT lives_ok($$
+  SELECT public.grant_crm_partner_access('00000000-0000-4000-8100-000000000011', '00000000-0000-4000-8100-000000000021', now() - interval '1 hour', now() + interval '1 day', 'test:first')
+$$, 'an exact grant replay after revocation succeeds');
+
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8100-000000000001', true);
+SELECT is(public.has_organization_crm_partner_access('00000000-0000-4000-8100-000000000011'), false, 'replaying a revoked grant cannot restore access');
+
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8100-000000000004', true);
+SELECT lives_ok($$
+  SELECT public.grant_crm_partner_access('00000000-0000-4000-8100-000000000011', '00000000-0000-4000-8100-000000000025', now(), now() + interval '1 day', 'test:replacement')
+$$, 'an operator can provision a replacement grant with a new ID');
+SELECT lives_ok($$
+  SELECT public.revoke_crm_partner_access('00000000-0000-4000-8100-000000000011', '00000000-0000-4000-8100-000000000021')
+$$, 'a stale retry of the old revoke is a no-op');
+SELECT is((
+  SELECT count(*) FROM public.platform_admin_audit_logs
+  WHERE action = 'crm_partner_revoked'
+    AND actor_user_id = '00000000-0000-4000-8100-000000000004'
+    AND organization_id = '00000000-0000-4000-8100-000000000011'
+    AND previous_values->>'id' = '00000000-0000-4000-8100-000000000021'
+    AND new_values->>'revoked_at' IS NOT NULL
+), 1::bigint, 'revocation records its actor and previous grant once');
+
+RESET ROLE;
+SELECT set_config('request.jwt.claim.sub', '', true);
+SELECT is(private.has_crm_partner_access('00000000-0000-4000-8100-000000000011'), true, 'a stale revoke cannot affect replacement access');
+SELECT is(private.has_crm_partner_access('00000000-0000-4000-8100-000000000013'), false, 'expired access stays inactive after replay');
+
+SELECT * FROM finish();
+ROLLBACK;

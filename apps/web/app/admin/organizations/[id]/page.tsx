@@ -4,6 +4,7 @@ import { createClient } from "@/app/lib/supabase/server"
 import { GrantPartnerButton } from "./grant-partner-button"
 import { MaintenanceForm } from "./maintenance-form"
 import { RevokePartnerButton } from "./revoke-partner-button"
+import { ManagedPartnerGrantForm, ManagedPartnerRevokeButton } from "./managed-partner-controls"
 
 function formatDate(value: string | null) {
   if (!value) return "Not set"
@@ -25,6 +26,10 @@ function formatBenefit(value: string) {
     default:
       return "Standard"
   }
+}
+
+function formatUtcTime(value: string) {
+  return new Date(value).toISOString().slice(0, 16).replace("T", " ") + " UTC"
 }
 
 export default async function OrganizationDetailsPage({
@@ -54,6 +59,11 @@ export default async function OrganizationDetailsPage({
     notFound()
   }
 
+  const { data: managedGrants, error: grantsError } = await supabase.rpc(
+    "list_platform_crm_partner_grants",
+    { org_uuid: organization.organization_id },
+  )
+
   return (
     <div className="space-y-8">
       <div>
@@ -78,7 +88,7 @@ export default async function OrganizationDetailsPage({
             <h2 className="text-lg font-semibold">Subscription</h2>
 
             <p className="text-sm text-foreground/60">
-              Current CRM subscription
+              Current CRM billing plan and subscription status
             </p>
           </div>
 
@@ -102,10 +112,10 @@ export default async function OrganizationDetailsPage({
 
         <section className="space-y-4 rounded-lg border border-foreground/15 p-6">
           <div>
-            <h2 className="text-lg font-semibold">Partner Benefits</h2>
+            <h2 className="text-lg font-semibold">Legacy Partner benefits</h2>
 
             <p className="text-sm text-foreground/60">
-              TGS development and maintenance benefits
+              Manage legacy capacity benefits here.
             </p>
           </div>
 
@@ -118,7 +128,7 @@ export default async function OrganizationDetailsPage({
           </div>
 
           <div>
-            <p className="text-sm text-foreground/60">Partner granted</p>
+            <p className="text-sm text-foreground/60">Legacy grant date</p>
 
             <p className="mt-1">
               {formatDate(organization.partner_granted_at)}
@@ -138,11 +148,45 @@ export default async function OrganizationDetailsPage({
       </div>
 
       <section className="space-y-4 rounded-lg border border-foreground/15 p-6">
+        <h2 className="text-lg font-semibold">Managed CRM Partner access</h2>
+        <p className="text-sm text-foreground/60">
+          Grant workspace access covered by a Third Generation Studios agreement.
+        </p>
+        {grantsError ? (
+          <p role="alert">Unable to load managed Partner grants.</p>
+        ) : (
+          <>
+            {managedGrants?.length ? (
+              <ul className="divide-y divide-foreground/15">
+                {managedGrants.map((grant) => (
+                  <li key={grant.grant_id} className="space-y-1 py-3">
+                    <p className="break-all font-medium">{grant.agreement_ref}</p>
+                    <p className="text-sm capitalize">{grant.status}</p>
+                    <p className="text-sm">Starts {formatUtcTime(grant.starts_at)}</p>
+                    <p className="text-sm">Ends {formatUtcTime(grant.ends_at)}</p>
+                    {(grant.status === "active" || grant.status === "scheduled") && (
+                      <ManagedPartnerRevokeButton
+                        organizationId={organization.organization_id}
+                        grantId={grant.grant_id}
+                      />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm">No managed Partner grants.</p>
+            )}
+            <ManagedPartnerGrantForm organizationId={organization.organization_id} />
+          </>
+        )}
+      </section>
+
+      <section className="space-y-4 rounded-lg border border-foreground/15 p-6">
         <div>
-          <h2 className="text-lg font-semibold">Maintenance Agreement</h2>
+          <h2 className="text-lg font-semibold">Legacy maintenance window</h2>
 
           <p className="text-sm text-foreground/60">
-            Active maintenance agreements provide Partner+ benefits.
+            An active window provides legacy Partner+ capacity benefits.
           </p>
         </div>
 

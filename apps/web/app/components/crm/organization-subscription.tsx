@@ -5,6 +5,7 @@ type SubscriptionUsage =
 
 type Props = {
   usage: SubscriptionUsage[]
+  hasPartnerAccess: boolean
 }
 
 const resourceLabels: Record<string, string> = {
@@ -15,7 +16,7 @@ const resourceLabels: Record<string, string> = {
   jobs: "Jobs",
 }
 
-export function OrganizationSubscription({ usage }: Props) {
+export function OrganizationSubscription({ usage, hasPartnerAccess }: Props) {
   const subscription = usage[0]
 
   if (!subscription) {
@@ -41,13 +42,20 @@ export function OrganizationSubscription({ usage }: Props) {
           </p>
 
           <p className="font-mono text-xl font-semibold text-foreground">
-            {subscription.plan_name}
+            {hasPartnerAccess ? "Partner" : subscription.plan_name}
           </p>
+          {hasPartnerAccess && (
+            <p className="text-sm text-muted">
+              Billing: Managed by Third Generation Studios
+            </p>
+          )}
         </div>
 
-        <span className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium capitalize text-foreground">
-          {subscription.subscription_status.replaceAll("_", " ")}
-        </span>
+        {!hasPartnerAccess && (
+          <span className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium capitalize text-foreground">
+            {subscription.subscription_status.replaceAll("_", " ")}
+          </span>
+        )}
       </div>
 
       <div className="space-y-5">

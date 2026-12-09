@@ -44,6 +44,21 @@ export async function createCheckoutSession(slug: string, plan: PaidPlan) {
     throw new Error("Only the organization owner can manage billing")
   }
 
+  const { data: hasPartnerAccess, error: partnerAccessError } =
+    await supabase.rpc("has_organization_crm_partner_access", {
+      org_uuid: organization.id,
+    })
+
+  if (partnerAccessError || hasPartnerAccess === null) {
+    throw new Error("Unable to verify eligibility for Checkout")
+  }
+
+  if (hasPartnerAccess) {
+    throw new Error(
+      "Third Generation Studios manages this workspace’s Partner access",
+    )
+  }
+
   const admin = createAdminClient()
 
   const { data: subscription, error: subscriptionError } = await admin

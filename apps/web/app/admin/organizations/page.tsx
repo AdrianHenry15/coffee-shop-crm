@@ -87,8 +87,8 @@ export default async function OrganizationsPage({
           <thead className="border-b bg-gray-50">
             <tr>
               <th className="px-4 py-3 font-medium">Organization</th>
-              <th className="px-4 py-3 font-medium">Plan</th>
-              <th className="px-4 py-3 font-medium">Benefits</th>
+              <th className="px-4 py-3 font-medium">Billing plan</th>
+              <th className="px-4 py-3 font-medium">Legacy benefits</th>
               <th className="px-4 py-3 font-medium">Subscription</th>
               <th className="px-4 py-3 font-medium">Created</th>
             </tr>

@@ -1145,6 +1145,9 @@ isOneToOne: false
 "convert_lead_to_customer":
 { Args: { "lead_uuid": string }; Returns: string
                            },
+"crm_partner_blocks_paid_upgrade":
+{ Args: { "org_uuid": string }; Returns: boolean
+                           },
 "create_catalog_template":
 { Args: { "p_description": string,"p_fields": Json,"p_kind": string,"p_name": string,"p_organization_id": string }; Returns: string
                            },
@@ -1198,6 +1201,9 @@ isOneToOne: false
               "form_id": string,"title": string,"workspace_name": string
             }[]
                            },
+"grant_crm_partner_access":
+{ Args: { "agreement_ref": string,"ends_at": string,"grant_uuid": string,"org_uuid": string,"starts_at": string }; Returns: undefined
+                           },
 "grant_organization_partner":
 { Args: { "org_uuid": string }; Returns: undefined
                            },
@@ -1207,11 +1213,19 @@ isOneToOne: false
 "has_current_legal_acceptance":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"has_organization_crm_partner_access":
+{ Args: { "org_uuid": string }; Returns: boolean
+                           },
 "import_catalog_draft":
 { Args: { "p_item": Json,"p_organization_id": string,"p_source": string,"p_template": Json }; Returns: string
                            },
 "issue_estimate_review_link":
 { Args: { "p_estimate_id": string,"p_organization_id": string,"p_token_hash": string }; Returns: string
+                           },
+"list_platform_crm_partner_grants":
+{ Args: { "org_uuid": string }; Returns: {
+              "agreement_ref": string,"ends_at": string,"grant_id": string,"starts_at": string,"status": string
+            }[]
                            },
 "list_my_organization_invitations":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -1258,6 +1272,9 @@ isOneToOne: false
                            },
 "revoke_organization_invitation":
 { Args: { "p_invitation_id": string,"p_organization_id": string }; Returns: undefined
+                           },
+"revoke_crm_partner_access":
+{ Args: { "grant_uuid": string,"org_uuid": string }; Returns: undefined
                            },
 "revoke_organization_partner":
 { Args: { "org_uuid": string }; Returns: undefined
