@@ -22,6 +22,16 @@ export default function AdminPage() {
           </p>
         </Link>
 
+        <Link
+          href="/admin/feedback"
+          className="rounded-lg border border-border p-6 transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          <h2 className="text-xl font-semibold">Product Feedback</h2>
+
+          <p className="mt-2 text-sm text-muted">
+            Review submissions and update their status and priority.
+          </p>
+        </Link>
+
         <div className="rounded-lg border p-6">
           <h2 className="text-xl font-semibold">Platform Activity</h2>
 

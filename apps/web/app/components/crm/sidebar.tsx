@@ -18,6 +18,7 @@ import {
   Settings,
   CircleUserRound,
   CircleHelp,
+  MessageSquare,
 } from "lucide-react"
 
 type Organization = {
@@ -42,6 +43,7 @@ const navigation = [
   { label: "Schedule", path: "schedule", icon: CalendarDays },
   { label: "Employees", path: "employees", icon: UsersRound },
   { label: "Settings", path: "settings", icon: Settings },
+  { label: "Feedback", path: "feedback", icon: MessageSquare },
 ]
 
 export function Sidebar({
@@ -87,7 +89,7 @@ export function Sidebar({
         id="crm-sidebar"
         className={`
   fixed inset-y-0 left-0 z-50 flex w-64
-  flex-col border-r border-white/10
+  flex-col overflow-y-auto border-r border-white/10
   bg-sidebar p-5 text-sidebar-foreground
   transition-transform duration-200
   md:sticky md:top-0 md:h-screen md:translate-x-0
