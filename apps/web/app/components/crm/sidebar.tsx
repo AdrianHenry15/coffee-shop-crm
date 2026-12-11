@@ -19,6 +19,7 @@ import {
   CircleUserRound,
   CircleHelp,
   MessageSquare,
+  ShieldCheck,
 } from "lucide-react"
 
 type Organization = {
@@ -31,6 +32,7 @@ type Props = {
   currentSlug: string
   organizations: Organization[]
   canManageEmployees?: boolean
+  canAccessPlatformAdmin?: boolean
 }
 
 const navigation = [
@@ -50,6 +52,7 @@ export function Sidebar({
   currentSlug,
   organizations,
   canManageEmployees,
+  canAccessPlatformAdmin,
 }: Props) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
@@ -139,6 +142,20 @@ export function Sidebar({
               )
             })}
         </nav>
+
+        {canAccessPlatformAdmin && (
+          <Link
+            href="/admin"
+            onClick={() => setOpen(false)}
+            className="mb-2 flex items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-muted transition-colors hover:bg-white/10 hover:text-white">
+            <ShieldCheck
+              aria-hidden="true"
+              className="h-4.5 w-4.5 shrink-0"
+              strokeWidth={1.7}
+            />
+            <span>TGS Administration</span>
+          </Link>
+        )}
 
         <button
           id="workspace-help-button"
