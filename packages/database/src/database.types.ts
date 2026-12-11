@@ -557,6 +557,26 @@ isOneToOne: false
                   Relationships: [
 
                   ]
+                },"product_feedback": {
+                  Row: {
+                    "category": string,"created_at": string,"description": string,"id": string,"organization_id": string,"priority": string,"resolved_at": string | null,"status": string,"submitted_by": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category": string,"created_at"?: string,"description": string,"id"?: string,"organization_id": string,"priority"?: string,"resolved_at"?: string | null,"status"?: string,"submitted_by": string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "category"?: string,"created_at"?: string,"description"?: string,"id"?: string,"organization_id"?: string,"priority"?: string,"resolved_at"?: string | null,"status"?: string,"submitted_by"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "product_feedback_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "avatar_url": string | null,"created_at": string,"first_name": string | null,"id": string,"last_name": string | null,"updated_at": string

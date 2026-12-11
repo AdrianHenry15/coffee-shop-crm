@@ -18,6 +18,8 @@ import {
   Settings,
   CircleUserRound,
   CircleHelp,
+  MessageSquare,
+  ShieldCheck,
 } from "lucide-react"
 
 type Organization = {
@@ -30,6 +32,7 @@ type Props = {
   currentSlug: string
   organizations: Organization[]
   canManageEmployees?: boolean
+  canAccessPlatformAdmin?: boolean
 }
 
 const navigation = [
@@ -42,12 +45,14 @@ const navigation = [
   { label: "Schedule", path: "schedule", icon: CalendarDays },
   { label: "Employees", path: "employees", icon: UsersRound },
   { label: "Settings", path: "settings", icon: Settings },
+  { label: "Feedback", path: "feedback", icon: MessageSquare },
 ]
 
 export function Sidebar({
   currentSlug,
   organizations,
   canManageEmployees,
+  canAccessPlatformAdmin,
 }: Props) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
@@ -87,7 +92,7 @@ export function Sidebar({
         id="crm-sidebar"
         className={`
   fixed inset-y-0 left-0 z-50 flex w-64
-  flex-col border-r border-white/10
+  flex-col overflow-y-auto border-r border-white/10
   bg-sidebar p-5 text-sidebar-foreground
   transition-transform duration-200
   md:sticky md:top-0 md:h-screen md:translate-x-0
@@ -137,6 +142,20 @@ export function Sidebar({
               )
             })}
         </nav>
+
+        {canAccessPlatformAdmin && (
+          <Link
+            href="/admin"
+            onClick={() => setOpen(false)}
+            className="mb-2 flex items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-muted transition-colors hover:bg-white/10 hover:text-white">
+            <ShieldCheck
+              aria-hidden="true"
+              className="h-4.5 w-4.5 shrink-0"
+              strokeWidth={1.7}
+            />
+            <span>TGS Administration</span>
+          </Link>
+        )}
 
         <button
           id="workspace-help-button"
