@@ -15,6 +15,18 @@ export default async function DashboardPage() {
   }
   await requireCurrentLegalAcceptance()
 
+  const { data: platformAdministrator, error: platformAdminError } =
+    await supabase
+      .from("platform_admins")
+      .select("role")
+      .eq("user_id", userData.user.id)
+      .maybeSingle()
+
+  const canAccessPlatformAdmin =
+    !platformAdminError &&
+    !!platformAdministrator &&
+    ["owner", "admin"].includes(platformAdministrator.role)
+
   const { data: memberships, error } = await supabase
     .from("organization_members")
     .select("organization_id, organizations(id, name, slug)")
@@ -41,7 +53,7 @@ export default async function DashboardPage() {
 
   if (pendingInvitations.length === 0) {
     if (organizations.length === 0) {
-      redirect("/onboarding")
+      redirect(canAccessPlatformAdmin ? "/admin" : "/onboarding")
     }
 
     if (organizations.length === 1) {
@@ -61,6 +73,14 @@ export default async function DashboardPage() {
             Open a workspace or accept an invitation to join a team.
           </p>
         </header>
+
+        {canAccessPlatformAdmin && (
+          <Link
+            href="/admin"
+            className="block rounded-xl border border-border bg-surface p-4 text-foreground hover:bg-surface-secondary">
+            TGS Administration
+          </Link>
+        )}
 
         <WorkspaceInvitations invitations={pendingInvitations} />
 

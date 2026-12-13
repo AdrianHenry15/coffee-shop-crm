@@ -37,6 +37,18 @@ export default async function OrganizationLayout({
     throw new Error("Unable to load workspaces.")
   }
 
+  const { data: platformAdministrator, error: platformAdminError } =
+    await supabase
+      .from("platform_admins")
+      .select("role")
+      .eq("user_id", userData.user.id)
+      .maybeSingle()
+
+  const canAccessPlatformAdmin =
+    !platformAdminError &&
+    !!platformAdministrator &&
+    ["owner", "admin"].includes(platformAdministrator.role)
+
   const canManageEmployees = (memberships ?? []).some(
     (membership) =>
       membership.organization_id === organization.id &&
@@ -51,6 +63,7 @@ export default async function OrganizationLayout({
     <div className="min-h-screen bg-background md:flex">
       <Sidebar
         canManageEmployees={canManageEmployees}
+        canAccessPlatformAdmin={canAccessPlatformAdmin}
         currentSlug={slug}
         organizations={organizations}
       />

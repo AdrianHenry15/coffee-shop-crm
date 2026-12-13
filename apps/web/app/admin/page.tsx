@@ -18,8 +18,18 @@ export default function AdminPage() {
           <h2 className="text-xl font-semibold">Organizations</h2>
 
           <p className="mt-2 text-sm text-gray-500">
-            View client organizations, subscriptions, and legacy Partner
-            benefits.
+            Find client workspaces and manage subscriptions, managed Partner
+            access, and legacy benefits.
+          </p>
+        </Link>
+
+        <Link
+          href="/admin/feedback"
+          className="rounded-lg border border-border p-6 transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          <h2 className="text-xl font-semibold">Product Feedback</h2>
+
+          <p className="mt-2 text-sm text-muted">
+            Review submissions and update their status and priority.
           </p>
         </Link>
 
