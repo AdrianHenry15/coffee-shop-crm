@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache"
 import { createClient } from "@/app/lib/supabase/server"
 import { getOrganization } from "@/lib/organizations"
-import { sendWorkspaceInvitationEmail } from "@/app/lib/email/workspace-invitation"
+import {
+  sendWorkspaceInvitationEmail,
+  type InvitationDelivery,
+} from "@/app/lib/email/workspace-invitation"
 
 type TeamCommand =
   | { operation: "invite"; email: string; role: string }
@@ -20,6 +23,16 @@ type TeamResult = {
   error?: string
   message?: string
   leaveWorkspace?: boolean
+}
+
+const invitationMessages: Record<InvitationDelivery, string> = {
+  "provider-accepted":
+    "Invitation created. The email provider accepted it for delivery.",
+  "mailpit-captured": "Invitation created. Mailpit captured the test email.",
+  "not-sent":
+    "Invitation created. Email was not sent with the current configuration.",
+  rejected: "Invitation created. The email service rejected the submission.",
+  unconfirmed: "Invitation created. Email submission could not be confirmed.",
 }
 
 function isUuid(value: unknown): value is string {
@@ -129,16 +142,14 @@ export async function manageWorkspaceTeam(
         return { error: "Unable to confirm the invitation was created." }
       }
 
-      const emailSubmitted = await sendWorkspaceInvitationEmail({
+      const delivery = await sendWorkspaceInvitationEmail({
         invitationId: data,
         workspaceName: organization.name,
         email,
         role: command.role === "admin" ? "admin" : "member",
       })
 
-      message = emailSubmitted
-        ? "Invitation created and submitted for email delivery."
-        : "Invitation created, but email delivery could not be confirmed. Ask this person to sign in with the invited email and open the workspace selector."
+      message = invitationMessages[delivery]
       break
     }
 

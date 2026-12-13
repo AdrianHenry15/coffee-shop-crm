@@ -2,7 +2,7 @@
 
 import { toZonedTime } from "date-fns-tz"
 import Link from "next/link"
-import { useState } from "react"
+import { useId, useState } from "react"
 
 type Job = {
   id: string
@@ -67,8 +67,13 @@ function getDateKey(date: Date) {
 }
 
 export function JobSchedule({ slug, timezone, jobs }: Props) {
+  const today = toZonedTime(new Date(), timezone)
+  const dateSelectId = useId()
   const [weekStart, setWeekStart] = useState(() =>
-    startOfWeek(toZonedTime(new Date(), timezone)),
+    startOfWeek(today),
+  )
+  const [selectedDayIndex, setSelectedDayIndex] = useState(
+    () => (today.getDay() + 6) % 7,
   )
   function changeWeek(amount: number) {
     setWeekStart((current) => {
@@ -85,6 +90,19 @@ export function JobSchedule({ slug, timezone, jobs }: Props) {
   })
 
   const weekEnd = days[6]
+  const weekJobs = days.map((day) =>
+    jobs
+      .filter(
+        (job) =>
+          getDateKey(toZonedTime(job.scheduled_start, timezone)) === getDateKey(day),
+      )
+      .sort(
+        (a, b) =>
+          new Date(a.scheduled_start).getTime() -
+          new Date(b.scheduled_start).getTime(),
+      ),
+  )
+  const selectedJobs = weekJobs[selectedDayIndex]
 
   return (
     <section className="space-y-6">
@@ -119,9 +137,11 @@ export function JobSchedule({ slug, timezone, jobs }: Props) {
 
           <button
             type="button"
-            onClick={() =>
-              setWeekStart(startOfWeek(toZonedTime(new Date(), timezone)))
-            }
+            onClick={() => {
+              const currentDay = toZonedTime(new Date(), timezone)
+              setWeekStart(startOfWeek(currentDay))
+              setSelectedDayIndex((currentDay.getDay() + 6) % 7)
+            }}
             className="rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-secondary">
             Today
           </button>
@@ -136,24 +156,90 @@ export function JobSchedule({ slug, timezone, jobs }: Props) {
         </div>
       </div>
 
-      <div className="overflow-x-auto pb-2">
+      <div className="min-w-0 space-y-5 xl:hidden">
+        <div className="space-y-2">
+          <label htmlFor={dateSelectId} className="block text-sm font-medium text-foreground">
+            Date
+          </label>
+          <select
+            id={dateSelectId}
+            value={selectedDayIndex}
+            onChange={(event) => setSelectedDayIndex(Number(event.target.value))}
+            className="min-h-11 w-full min-w-0 max-w-sm rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-primary">
+            {days.map((day, index) => (
+              <option key={getDateKey(day)} value={index}>
+                {day.toLocaleDateString("en-US", {
+                  weekday: "long",
+                  month: "short",
+                  day: "numeric",
+                })}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="space-y-3">
+          <h3 className="font-mono text-sm font-semibold text-foreground">
+            Appointments
+          </h3>
+          {selectedJobs.length === 0 && (
+            <p className="rounded-lg border border-border p-4 text-sm text-muted">
+              No jobs scheduled for this date.
+            </p>
+          )}
+          {selectedJobs.map((job) => (
+            <Link
+              key={job.id}
+              href={`/org/${slug}/jobs/${job.id}`}
+              className="block min-w-0 space-y-2 rounded-xl border border-border bg-surface-secondary p-4 transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <p className="font-mono text-sm font-medium text-primary">
+                <time dateTime={job.scheduled_start}>
+                  {formatTime(job.scheduled_start, timezone)}
+                </time>
+                {job.scheduled_end && (
+                  <>
+                    {" – "}
+                    <time dateTime={job.scheduled_end}>
+                      {formatTime(job.scheduled_end, timezone)}
+                    </time>
+                  </>
+                )}
+              </p>
+              <p className="wrap-break-word font-semibold text-foreground">
+                {job.title}
+              </p>
+              <dl className="space-y-1 text-sm">
+                <div>
+                  <dt className="inline font-medium text-foreground">Customer </dt>
+                  <dd className="inline wrap-break-word text-muted">{job.customerName}</dd>
+                </div>
+                <div>
+                  <dt className="font-medium text-foreground">Assigned employees</dt>
+                  {job.assignedEmployees?.length ? (
+                    job.assignedEmployees.map((employee) => (
+                      <dd key={employee.id} className="wrap-break-word text-muted">
+                        {employee.name}
+                        {employee.status !== "active" ? " (inactive)" : ""}
+                      </dd>
+                    ))
+                  ) : (
+                    <dd className="text-muted">Unassigned</dd>
+                  )}
+                </div>
+              </dl>
+              <span className="inline-block rounded-full bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
+                {statusLabels[job.status] ?? job.status}
+              </span>
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      <div className="hidden overflow-x-auto pb-2 xl:block">
         <div className="grid min-w-192.5 grid-cols-7 gap-3">
-          {days.map((day) => {
-            const dayJobs = jobs
-              .filter((job) => {
-                const date = toZonedTime(job.scheduled_start, timezone)
-
-                return getDateKey(date) === getDateKey(day)
-              })
-              .sort(
-                (a, b) =>
-                  new Date(a.scheduled_start).getTime() -
-                  new Date(b.scheduled_start).getTime(),
-              )
-
-            const isToday =
-              day.toDateString() ===
-              toZonedTime(new Date(), timezone).toDateString()
+          {days.map((day, index) => {
+            const dayJobs = weekJobs[index]
+            const isToday = getDateKey(day) === getDateKey(today)
 
             return (
               <div

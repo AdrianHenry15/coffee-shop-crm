@@ -1,7 +1,7 @@
 "use client"
 
-import { useId, useRef, useState, useTransition } from "react"
-import { useRouter } from "next/navigation"
+import { useEffect, useId, useRef, useState, useTransition } from "react"
+import { unstable_rethrow, useRouter } from "next/navigation"
 import Link from "next/link"
 import { toast } from "sonner"
 
@@ -33,10 +33,9 @@ type ContactManagerProps = {
   canManageDeletion?: boolean
 }
 
-type Confirmation = {
-  operation: Operation
-  ids: string[]
-}
+type Confirmation =
+  | { operation: Operation; ids: string[] }
+  | { operation: "convert"; lead: Pick<ManagedContact, "id" | "name"> }
 
 const MAX_SELECTION = 500
 
@@ -74,6 +73,8 @@ export function ContactManager({
 }: ContactManagerProps) {
   const router = useRouter()
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  const converting = useRef(false)
   const dialogTitleId = useId()
   const dialogDescriptionId = useId()
 
@@ -84,6 +85,12 @@ export function ContactManager({
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
   const [actionError, setActionError] = useState("")
   const [pending, startTransition] = useTransition()
+
+  useEffect(() => {
+    if (!pending && actionError && dialogRef.current?.open) {
+      cancelRef.current?.focus()
+    }
+  }, [actionError, pending])
 
   const isDeletedView = view === "deleted"
   const singular = entity === "leads" ? "lead" : "customer"
@@ -158,8 +165,51 @@ export function ContactManager({
     setActionError("")
   }
 
+  function requestConversion(lead: ManagedContact) {
+    if (!onConvert || pending) return
+
+    setActionError("")
+    setConfirmation({ operation: "convert", lead })
+    dialogRef.current?.showModal()
+    cancelRef.current?.focus()
+  }
+
+  function confirmConversion() {
+    if (
+      confirmation?.operation !== "convert" ||
+      !onConvert ||
+      pending ||
+      converting.current
+    ) return
+
+    const formData = new FormData()
+    formData.set("slug", slug)
+    formData.set("leadId", confirmation.lead.id)
+    converting.current = true
+    setActionError("")
+
+    startTransition(async () => {
+      try {
+        await onConvert(formData)
+        closeConfirmation()
+      } catch (error) {
+        unstable_rethrow(error)
+        setActionError(
+          error instanceof Error ? error.message : "Unable to convert the lead.",
+        )
+      } finally {
+        converting.current = false
+      }
+    })
+  }
+
   function confirmOperation() {
-    if (!canManageDeletion || !confirmation || pending) return
+    if (
+      !canManageDeletion ||
+      !confirmation ||
+      confirmation.operation === "convert" ||
+      pending
+    ) return
 
     const { operation, ids } = confirmation
 
@@ -220,17 +270,23 @@ export function ContactManager({
     })
   }
 
-  const confirmationCount = confirmation?.ids.length ?? 0
+  const isConversion = confirmation?.operation === "convert"
+  const confirmationCount =
+    confirmation && !isConversion ? confirmation.ids.length : 0
 
   const confirmationTitle =
-    confirmation?.operation === "trash"
+    isConversion
+      ? "Convert lead to customer?"
+      : confirmation?.operation === "trash"
       ? `Move ${confirmationCount} ${confirmationCount === 1 ? singular : entity} to Recently Deleted?`
       : confirmation?.operation === "restore"
         ? `Restore ${confirmationCount} ${confirmationCount === 1 ? singular : entity}?`
         : `Permanently delete ${confirmationCount} ${confirmationCount === 1 ? singular : entity}?`
 
   const confirmationDescription =
-    confirmation?.operation === "trash"
+    isConversion
+      ? `Create a customer record for ${confirmation.lead.name} using this lead’s details. The lead will stay linked to the new customer.`
+      : confirmation?.operation === "trash"
       ? "You can restore them later. They will still count toward your plan’s limit."
       : confirmation?.operation === "restore"
         ? "These contacts will return to your main list. Your plan usage will stay the same."
@@ -595,25 +651,13 @@ export function ContactManager({
                                 onConvert &&
                                 !converted &&
                                 contact.status !== "lost" && (
-                                  <form action={onConvert}>
-                                    <input
-                                      type="hidden"
-                                      name="slug"
-                                      value={slug}
-                                    />
-                                    <input
-                                      type="hidden"
-                                      name="leadId"
-                                      value={contact.id}
-                                    />
-
-                                    <button
-                                      type="submit"
-                                      disabled={pending}
-                                      className={primaryButton}>
-                                      Convert
-                                    </button>
-                                  </form>
+                                  <button
+                                    type="button"
+                                    disabled={pending}
+                                    onClick={() => requestConversion(contact)}
+                                    className={primaryButton}>
+                                    Convert
+                                  </button>
                                 )}
 
                               <button
@@ -650,10 +694,11 @@ export function ContactManager({
         ref={dialogRef}
         aria-labelledby={dialogTitleId}
         aria-describedby={dialogDescriptionId}
+        aria-busy={pending}
         onCancel={(event) => {
           event.preventDefault()
 
-          if (!pending) {
+          if (!pending && !converting.current) {
             closeConfirmation()
           }
         }}
@@ -662,7 +707,7 @@ export function ContactManager({
           {confirmationTitle}
         </h2>
 
-        <p id={dialogDescriptionId} className="mt-3 text-sm text-muted">
+        <p id={dialogDescriptionId} className="mt-3 wrap-break-word text-sm text-muted">
           {confirmationDescription}
         </p>
 
@@ -683,6 +728,7 @@ export function ContactManager({
 
         <div className="mt-6 flex flex-wrap justify-end gap-3">
           <button
+            ref={cancelRef}
             type="button"
             disabled={pending}
             onClick={closeConfirmation}
@@ -693,13 +739,15 @@ export function ContactManager({
           <button
             type="button"
             disabled={pending || !confirmation}
-            onClick={confirmOperation}
+            onClick={isConversion ? confirmConversion : confirmOperation}
             className={
-              confirmation?.operation === "restore"
+              isConversion || confirmation?.operation === "restore"
                 ? primaryButton
                 : dangerButton
             }>
-            {pending
+            {isConversion
+              ? (pending ? "Converting..." : "Convert to customer")
+              : pending
               ? "Processing..."
               : confirmation?.operation === "restore"
                 ? "Restore contacts"

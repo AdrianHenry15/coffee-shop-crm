@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
+import Link from "next/link"
 import { manageWorkspaceTeam } from "@/app/org/[slug]/settings/team-actions"
 
 type Invitation = {
@@ -69,9 +70,12 @@ export function OrganizationInvitations({
         </p>
 
         <p className="text-sm text-muted">
-          Recipients receive an email with instructions to sign in or create an
-          account using the invited email. They review and accept the invitation
-          after signing in.
+          If needed, share the{" "}
+          <Link href="/dashboard" className="text-primary underline">
+            workspace selector link
+          </Link>{" "}
+          with the recipient. They can accept after signing in with their
+          verified invited email.
         </p>
       </div>
 
