@@ -5,7 +5,7 @@ import {
   EstimateStatus,
 } from "@/app/components/crm/managers/estimate-manager"
 import { EstimateItemEditor } from "@/app/components/crm/estimate-item-editor"
-import { Suspense } from "react"
+import { Fragment, Suspense } from "react"
 import { RedirectToast } from "@/app/components/crm/ui/redirect-toast"
 import { getWorkspaceAccess } from "@/app/lib/workspace-access"
 import { EstimateReviewSend } from "@/app/components/crm/estimate-review-send"
@@ -297,15 +297,17 @@ export default async function EstimateDetailsPage({ params }: Props) {
         )}
 
       {canManageBusiness ? (
-        <EstimateManager
-          key={estimate.updated_at}
-          slug={slug}
-          estimate={{
-            id: estimate.id,
-            status: estimate.status as EstimateStatus,
-            notes: estimate.notes,
-          }}
-        />
+        <Fragment key="estimate-management">
+          <EstimateManager
+            key={estimate.updated_at}
+            slug={slug}
+            estimate={{
+              id: estimate.id,
+              status: estimate.status as EstimateStatus,
+              notes: estimate.notes,
+            }}
+          />
+        </Fragment>
       ) : (
         <section className="space-y-3 rounded-xl border border-border bg-surface p-6">
           <h2 className="font-mono text-lg font-semibold text-foreground">
