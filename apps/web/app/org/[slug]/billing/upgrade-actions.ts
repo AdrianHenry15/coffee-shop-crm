@@ -10,6 +10,14 @@ import { getOrganization } from "@/lib/organizations"
 import { getUpgradePayment } from "@/app/lib/stripe/upgrade-payment"
 
 export async function upgradeToPro(slug: string) {
+  return handleUpgrade(slug, true)
+}
+
+export async function resumeProUpgrade(slug: string) {
+  return handleUpgrade(slug, false)
+}
+
+async function handleUpgrade(slug: string, allowNewUpgrade: boolean) {
   const supabase = await createClient()
 
   const {
@@ -50,12 +58,10 @@ export async function upgradeToPro(slug: string) {
   }
 
   if (
-    billing.plan_id !== "starter" ||
-    billing.stripe_subscription_status !== "active" ||
     !billing.stripe_customer_id ||
     !billing.stripe_subscription_id
   ) {
-    throw new Error("An active Starter subscription is required")
+    throw new Error("No Stripe subscription is available")
   }
 
   const { data: existingChange, error: changeError } = await admin
@@ -118,6 +124,25 @@ export async function upgradeToPro(slug: string) {
     }
   }
 
+  if (!allowNewUpgrade) {
+    throw new Error("No pending upgrade is available to recover")
+  }
+
+  if (billing.plan_id !== "starter" || billing.stripe_subscription_status !== "active") {
+    throw new Error("An active Starter subscription is required")
+  }
+
+  const { data: blocked, error: partnerError } = await supabase.rpc(
+    "crm_partner_blocks_paid_upgrade",
+    { org_uuid: organization.id },
+  )
+  if (partnerError || blocked === null) {
+    throw new Error("Unable to verify eligibility for a new paid upgrade")
+  }
+  if (blocked) {
+    throw new Error("Managed CRM Partner access blocks new paid upgrades")
+  }
+
   const subscription = await stripe.subscriptions.retrieve(
     billing.stripe_subscription_id,
   )
@@ -162,6 +187,9 @@ export async function upgradeToPro(slug: string) {
     .select("id")
     .single()
 
+  if (insertError?.code === "P0001") {
+    throw new Error("Managed CRM Partner access blocks new paid upgrades")
+  }
   if (insertError || !change) {
     throw new Error("Unable to reserve subscription upgrade")
   }

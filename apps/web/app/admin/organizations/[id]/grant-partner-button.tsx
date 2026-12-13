@@ -30,7 +30,7 @@ export function GrantPartnerButton({
         onClick={handleGrant}
         disabled={pending}
         className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50">
-        {pending ? "Granting..." : "Grant Partner"}
+        {pending ? "Granting..." : "Grant legacy benefits"}
       </button>
 
       {error && (

@@ -96,8 +96,8 @@ export function AdministratorManager({ administrators }: Props) {
 
         <p className="mt-2 text-sm text-muted">
           Enter the email of an existing registered account. Platform
-          administrators can manage organizations and Partner benefits. Only
-          platform owners can manage administrator access.
+          administrators can manage organizations and legacy Partner benefits.
+          Platform owners can manage administrator access.
         </p>
 
         <form action={grantAccess} className="mt-5 space-y-3">

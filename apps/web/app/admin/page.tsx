@@ -18,7 +18,8 @@ export default function AdminPage() {
           <h2 className="text-xl font-semibold">Organizations</h2>
 
           <p className="mt-2 text-sm text-gray-500">
-            View client organizations, subscriptions, and Partner benefits.
+            View client organizations, subscriptions, and legacy Partner
+            benefits.
           </p>
         </Link>
 

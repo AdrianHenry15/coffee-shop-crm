@@ -9,6 +9,7 @@ import { OrganizationInvitations } from "@/app/components/crm/organization-invit
 import { getAuthConfig } from "@/app/lib/auth/config"
 import { OrganizationLeadForm } from "@/app/components/crm/organization-lead-form"
 import { WebsiteLeadConnections } from "@/app/components/crm/website-lead-connections"
+import Link from "next/link"
 
 type Props = {
   params: Promise<{ slug: string }>
@@ -19,18 +20,25 @@ export default async function SettingsPage({ params }: Props) {
   const organization = await getOrganization(slug)
   const supabase = await createClient()
 
-  const { data: subscriptionUsage, error: subscriptionError } =
-    await supabase.rpc("get_organization_subscription_usage", {
+  const [
+    { data: subscriptionUsage, error: subscriptionError },
+    { data: hasPartnerAccess, error: partnerAccessError },
+  ] = await Promise.all([
+    supabase.rpc("get_organization_subscription_usage", {
       org_uuid: organization.id,
-    })
+    }),
+    supabase.rpc("has_organization_crm_partner_access", {
+      org_uuid: organization.id,
+    }),
+  ])
 
-  if (subscriptionError) {
+  if (subscriptionError || partnerAccessError) {
     throw new Error("Unable to load subscription usage")
   }
 
-  const { data: billingPlans, error: plansError } = await supabase
-    .from("billing_plans")
-    .select("*")
+  const { data: billingPlans, error: plansError } = hasPartnerAccess
+    ? { data: [], error: null }
+    : await supabase.from("billing_plans").select("*")
 
   if (plansError) {
     throw new Error("Unable to load billing plans")
@@ -219,14 +227,27 @@ export default async function SettingsPage({ params }: Props) {
             </h2>
 
             <p className="mt-1 text-sm text-muted">
-              Review your current plan, usage, and available upgrades.
+              {hasPartnerAccess
+                ? "Review your Partner plan and resource usage."
+                : "Review your current plan, usage, and available upgrades."}
             </p>
           </div>
 
           <div className="space-y-5">
-            <OrganizationSubscription usage={subscriptionUsage ?? []} />
+            <OrganizationSubscription
+              usage={subscriptionUsage ?? []}
+              hasPartnerAccess={hasPartnerAccess === true}
+            />
 
-            {subscriptionUsage?.[0] && (
+            {hasPartnerAccess && canEdit && (
+              <Link
+                className="text-sm font-medium text-primary underline underline-offset-4"
+                href={`/org/${slug}/billing`}>
+                View billing details
+              </Link>
+            )}
+
+            {!hasPartnerAccess && subscriptionUsage?.[0] && (
               <OrganizationPlans
                 plans={sortedPlans}
                 currentPlanId={subscriptionUsage[0].plan_id}

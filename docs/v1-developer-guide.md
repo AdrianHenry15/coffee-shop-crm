@@ -1,5 +1,7 @@
 # CoffeeShopCRM v1 developer guide
 
+See [Managed CRM Partner access](managed-crm-partner-access.md) for operator provisioning, subscription precedence, and capacity limits.
+
 ## Public contact forms
 
 Owners and admins enable a form under Settings → Lead capture. Share the

@@ -17,7 +17,7 @@ export async function grantPartner(organizationId: string) {
   })
 
   if (error) {
-    return { error: "Unable to grant Partner benefits." }
+    return { error: "Unable to grant legacy Partner benefits." }
   }
 
   revalidatePath(`/admin/organizations/${organizationId}`)
@@ -68,7 +68,7 @@ export async function updateMaintenance(
   )
 
   if (error) {
-    return { error: "Unable to update maintenance agreement." }
+    return { error: "Unable to update the legacy maintenance window." }
   }
 
   revalidatePath(`/admin/organizations/${organizationId}`)
@@ -91,7 +91,7 @@ export async function revokePartner(organizationId: string) {
   })
 
   if (error) {
-    return { error: "Unable to revoke Partner benefits." }
+    return { error: "Unable to revoke legacy Partner benefits." }
   }
 
   revalidatePath(`/admin/organizations/${organizationId}`)
