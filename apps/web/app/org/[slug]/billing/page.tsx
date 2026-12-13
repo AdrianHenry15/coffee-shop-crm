@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { createClient } from "@/app/lib/supabase/server"
 import { createAdminClient } from "@/app/lib/supabase/admin"
 import { getOrganization } from "@/lib/organizations"
@@ -200,6 +201,11 @@ export default async function BillingPage({ params }: BillingPageProps) {
   return (
     <main className="mx-auto max-w-5xl space-y-8 p-6">
       <header className="space-y-2">
+        <Link
+          href={`/org/${slug}/settings#subscription-billing`}
+          className="inline-block text-sm font-medium text-primary underline underline-offset-4">
+          Back to subscription settings
+        </Link>
         <h1 className="text-3xl font-semibold tracking-tight">
           Billing & Subscription
         </h1>

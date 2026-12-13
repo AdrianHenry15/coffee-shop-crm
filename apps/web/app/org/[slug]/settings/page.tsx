@@ -159,6 +159,11 @@ export default async function SettingsPage({ params }: Props) {
           Manage your organization, team, and subscription for{" "}
           {organization.name}.
         </p>
+        <Link
+          href="#subscription-billing"
+          className="mt-3 inline-block text-sm font-medium text-primary underline underline-offset-4">
+          Subscription &amp; billing
+        </Link>
       </header>
 
       <div className="space-y-8">
@@ -221,16 +226,29 @@ export default async function SettingsPage({ params }: Props) {
         <section
           data-tour="settings-billing"
           className="space-y-4 border-t border-border pt-8">
-          <div>
-            <h2 className="font-mono text-lg font-semibold text-foreground">
-              Subscription & billing
-            </h2>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2
+                id="subscription-billing"
+                tabIndex={-1}
+                className="scroll-mt-6 font-mono text-lg font-semibold text-foreground">
+                Subscription & billing
+              </h2>
 
-            <p className="mt-1 text-sm text-muted">
-              {hasPartnerAccess
-                ? "Review your Partner plan and resource usage."
-                : "Review your current plan, usage, and available upgrades."}
-            </p>
+              <p className="mt-1 text-sm text-muted">
+                {hasPartnerAccess
+                  ? "Review your Partner plan and resource usage."
+                  : "Review your current plan, usage, and available upgrades."}
+              </p>
+            </div>
+            {canEdit && (
+              <Link
+                className="text-sm font-medium text-primary underline underline-offset-4"
+                href={`/org/${slug}/billing`}
+                prefetch={false}>
+                View billing details
+              </Link>
+            )}
           </div>
 
           <div className="space-y-5">
@@ -238,14 +256,6 @@ export default async function SettingsPage({ params }: Props) {
               usage={subscriptionUsage ?? []}
               hasPartnerAccess={hasPartnerAccess === true}
             />
-
-            {hasPartnerAccess && canEdit && (
-              <Link
-                className="text-sm font-medium text-primary underline underline-offset-4"
-                href={`/org/${slug}/billing`}>
-                View billing details
-              </Link>
-            )}
 
             {!hasPartnerAccess && subscriptionUsage?.[0] && (
               <OrganizationPlans

@@ -107,6 +107,13 @@ export default async function OrganizationsPage({
                   <p className="mt-1 text-xs text-gray-500">
                     {organization.organization_slug}
                   </p>
+                  <Link
+                    href={`/admin/organizations/${organization.organization_id}#managed-partner-access`}
+                    prefetch={false}
+                    className="mt-2 inline-block text-xs font-medium text-primary underline underline-offset-4">
+                    Managed Partner access
+                    <span className="sr-only"> for {organization.organization_name}</span>
+                  </Link>
                 </td>
 
                 <td className="px-4 py-4">{organization.plan_name ?? "—"}</td>

@@ -148,7 +148,12 @@ export default async function OrganizationDetailsPage({
       </div>
 
       <section className="space-y-4 rounded-lg border border-foreground/15 p-6">
-        <h2 className="text-lg font-semibold">Managed CRM Partner access</h2>
+        <h2
+          id="managed-partner-access"
+          tabIndex={-1}
+          className="scroll-mt-6 text-lg font-semibold">
+          Managed CRM Partner access
+        </h2>
         <p className="text-sm text-foreground/60">
           Grant workspace access covered by a Third Generation Studios agreement.
         </p>

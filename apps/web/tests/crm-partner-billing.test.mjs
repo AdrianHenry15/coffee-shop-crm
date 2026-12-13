@@ -387,3 +387,113 @@ test("direct operator revoke respects the database authorization result", async 
   })
   assert.match(await revokeManagedPartner(organizationId, userId), /administrator access is required/)
 })
+
+test("platform organization directory links to the existing managed Partner section", async () => {
+  const organization = {
+    organization_id: organizationId,
+    organization_name: "Fixture Workspace",
+    organization_slug: "fixture",
+    benefit_level: "standard",
+    organization_created_at: "2026-01-01T00:00:00.000Z",
+  }
+  const { default: Directory } = loadAppModule("admin/organizations/page.tsx", {
+    "@/app/lib/supabase/server": {
+      createClient: async () => ({
+        rpc: async (name) => {
+          assert.equal(name, "get_platform_organizations")
+          return { data: [organization] }
+        },
+      }),
+    },
+  })
+  const directory = renderToStaticMarkup(await Directory({ searchParams: Promise.resolve({}) }))
+  assert.ok(directory.includes(`href="/admin/organizations/${organizationId}#managed-partner-access"`))
+  assert.match(directory, /Managed Partner access.*for Fixture Workspace/)
+
+  const { default: Details } = loadAppModule("admin/organizations/[id]/page.tsx", {
+    "@/app/lib/supabase/server": {
+      createClient: async () => ({
+        rpc(name, params) {
+          assert.deepEqual(params, { org_uuid: organizationId })
+          if (name === "get_platform_organization_details") {
+            return { single: async () => ({ data: organization }) }
+          }
+          assert.equal(name, "list_platform_crm_partner_grants")
+          return Promise.resolve({ data: [] })
+        },
+      }),
+    },
+    "./grant-partner-button": { GrantPartnerButton: () => null },
+    "./maintenance-form": { MaintenanceForm: () => null },
+    "./revoke-partner-button": { RevokePartnerButton: () => null },
+    "./managed-partner-controls": {
+      ManagedPartnerGrantForm: () => "Existing grant form",
+      ManagedPartnerRevokeButton: () => null,
+    },
+  })
+  const details = renderToStaticMarkup(await Details({ params: Promise.resolve({ id: organizationId }) }))
+  assert.match(details, /id="managed-partner-access" tabindex="-1"/)
+  assert.equal(details.match(/Existing grant form/g)?.length, 1)
+})
+
+test("settings exposes billing details only to active owners, including standard plans", async () => {
+  for (const [role, partner, canViewBilling] of [
+    ["owner", false, true],
+    ["owner", true, true],
+    ["admin", true, false],
+    ["member", false, false],
+  ]) {
+    function query(data) {
+      return {
+        select() { return this },
+        eq() { return this },
+        maybeSingle: async () => ({ data }),
+        order: async () => ({ data }),
+        then: (resolve) => resolve({ data }),
+      }
+    }
+
+    const { default: Settings } = loadAppModule("org/[slug]/settings/page.tsx", {
+      "@/lib/organizations": { getOrganization: async () => ({ id: organizationId }) },
+      "@/app/lib/supabase/server": {
+        createClient: async () => ({
+          auth: { getUser: async () => ({ data: { user: { id: userId } } }) },
+          from(table) {
+            if (table === "organization_members") {
+              return {
+                ...query([]),
+                eq(column, value) {
+                  if (column === "status") assert.equal(value, "active")
+                  return this
+                },
+                maybeSingle: async () => ({ data: { role } }),
+              }
+            }
+            return query(table === "organization_lead_forms" ? null : [])
+          },
+          async rpc(name) {
+            if (name === "has_organization_crm_partner_access") return { data: partner }
+            return { data: [] }
+          },
+        }),
+      },
+      "@/app/lib/auth/config": { getAuthConfig: () => ({ siteUrl: "http://localhost:3000" }) },
+      ...Object.fromEntries([
+        ["organization-settings", "OrganizationSettings"],
+        ["organization-profile", "OrganizationProfile"],
+        ["organization-members", "OrganizationMembers"],
+        ["organization-subscription", "OrganizationSubscription"],
+        ["organization-plans", "OrganizationPlans"],
+        ["organization-invitations", "OrganizationInvitations"],
+        ["organization-lead-form", "OrganizationLeadForm"],
+        ["website-lead-connections", "WebsiteLeadConnections"],
+      ].map(([file, exported]) => [`@/app/components/crm/${file}`, { [exported]: () => null }])),
+    })
+    const markup = renderToStaticMarkup(await Settings({ params: Promise.resolve({ slug: "synthetic" }) }))
+    assert.match(markup, /href="#subscription-billing"/)
+    assert.match(markup, /id="subscription-billing" tabindex="-1"/)
+    assert.equal(markup.includes('href="/org/synthetic/billing"'), canViewBilling, role)
+  }
+  const { markup } = await renderBilling()
+  assert.match(markup, /href="\/org\/synthetic\/settings#subscription-billing"/)
+})
