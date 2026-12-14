@@ -46,6 +46,12 @@ const navigation = [
   { label: "Employees", path: "employees", icon: UsersRound },
   { label: "Settings", path: "settings", icon: Settings },
   { label: "Feedback", path: "feedback", icon: MessageSquare },
+  {
+    label: "Administration",
+    path: "/admin",
+    icon: ShieldCheck,
+    platformOnly: true,
+  },
 ]
 
 export function Sidebar({
@@ -95,8 +101,8 @@ export function Sidebar({
   flex-col overflow-y-auto border-r border-white/10
   bg-sidebar p-5 text-sidebar-foreground
   transition-transform duration-200
-  md:sticky md:top-0 md:h-screen md:translate-x-0
-  ${open ? "translate-x-0" : "-translate-x-full"}
+  md:visible md:sticky md:top-0 md:h-screen md:translate-x-0
+  ${open ? "translate-x-0" : "invisible -translate-x-full"}
 `}>
         <Link
           href="/dashboard"
@@ -114,10 +120,16 @@ export function Sidebar({
 
         <nav className="mt-8 flex-1 space-y-1">
           {navigation
-            .filter((item) => item.path !== "employees" || canManageEmployees)
+            .filter((item) =>
+              item.platformOnly
+                ? canAccessPlatformAdmin
+                : item.path !== "employees" || canManageEmployees,
+            )
             .map((item) => {
               const Icon = item.icon
-              const href = `/org/${currentSlug}/${item.path}`
+              const href = item.platformOnly
+                ? item.path
+                : `/org/${currentSlug}/${item.path}`
               const active =
                 pathname === href || pathname.startsWith(`${href}/`)
 
@@ -125,6 +137,7 @@ export function Sidebar({
                 <Link
                   key={item.path}
                   href={href}
+                  prefetch={item.platformOnly ? false : undefined}
                   onClick={() => setOpen(false)}
                   aria-current={active ? "page" : undefined}
                   className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors ${
@@ -142,20 +155,6 @@ export function Sidebar({
               )
             })}
         </nav>
-
-        {canAccessPlatformAdmin && (
-          <Link
-            href="/admin"
-            onClick={() => setOpen(false)}
-            className="mb-2 flex items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-muted transition-colors hover:bg-white/10 hover:text-white">
-            <ShieldCheck
-              aria-hidden="true"
-              className="h-4.5 w-4.5 shrink-0"
-              strokeWidth={1.7}
-            />
-            <span>TGS Administration</span>
-          </Link>
-        )}
 
         <button
           id="workspace-help-button"
