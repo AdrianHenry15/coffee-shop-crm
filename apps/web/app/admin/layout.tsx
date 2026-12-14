@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { createClient } from "@/app/lib/supabase/server"
+import { getPlatformAdminRole } from "@/app/lib/platform-admin-access"
 
 export default async function AdminLayout({
   children,
@@ -15,17 +16,9 @@ export default async function AdminLayout({
     redirect("/login")
   }
 
-  const { data: administrator, error } = await supabase
-    .from("platform_admins")
-    .select("role")
-    .eq("user_id", userData.user.id)
-    .single()
+  const platformAdminRole = await getPlatformAdminRole(supabase, userData.user.id)
 
-  if (
-    error ||
-    !administrator ||
-    !["owner", "admin"].includes(administrator.role)
-  ) {
+  if (!platformAdminRole) {
     redirect("/dashboard")
   }
 
@@ -34,7 +27,10 @@ export default async function AdminLayout({
       <header className="border-b">
         <div className="mx-auto flex max-w-6xl items-center justify-between p-4">
           <div>
-            <Link href="/admin" className="text-lg font-semibold">
+            <Link
+              href="/admin"
+              aria-current="location"
+              className="text-lg font-semibold text-primary">
               TGS Administration
             </Link>
 
@@ -43,10 +39,10 @@ export default async function AdminLayout({
 
           <div className="flex items-center gap-4">
             <span className="rounded-md border px-3 py-1 text-sm capitalize">
-              Platform {administrator.role}
+              Platform {platformAdminRole}
             </span>
 
-            {administrator.role === "owner" && (
+            {platformAdminRole === "owner" && (
               <Link
                 href="/admin/administrators"
                 className="text-sm font-medium text-primary hover:underline">

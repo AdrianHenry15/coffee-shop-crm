@@ -5,6 +5,7 @@ import {
   WorkspaceWalkthroughWelcome,
 } from "@/app/components/crm/workspace-walkthrough"
 import { createClient } from "@/app/lib/supabase/server"
+import { getPlatformAdminRole } from "@/app/lib/platform-admin-access"
 import { getOrganization } from "@/lib/organizations"
 
 export default async function OrganizationLayout({
@@ -27,11 +28,14 @@ export default async function OrganizationLayout({
     throw new Error("Authentication required.")
   }
 
-  const { data: memberships, error } = await supabase
-    .from("organization_members")
-    .select("organization_id, role, organizations(id, name, slug)")
-    .eq("user_id", userData.user.id)
-    .eq("status", "active")
+  const [{ data: memberships, error }, platformAdminRole] = await Promise.all([
+    supabase
+      .from("organization_members")
+      .select("organization_id, role, organizations(id, name, slug)")
+      .eq("user_id", userData.user.id)
+      .eq("status", "active"),
+    getPlatformAdminRole(supabase, userData.user.id),
+  ])
 
   if (error) {
     throw new Error("Unable to load workspaces.")
@@ -50,6 +54,7 @@ export default async function OrganizationLayout({
   return (
     <div className="min-h-screen bg-background md:flex">
       <Sidebar
+        canAccessPlatformAdmin={platformAdminRole !== null}
         canManageEmployees={canManageEmployees}
         currentSlug={slug}
         organizations={organizations}
