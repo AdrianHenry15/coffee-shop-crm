@@ -44,12 +44,28 @@ const starterSubscription = {
   stripe_subscription_id: "sub_synthetic",
   stripe_subscription_status: "active",
 }
+const standardAccess = {
+  managed_partner_access: false,
+  legacy_benefit_level: "standard",
+  paid_upgrades_blocked: false,
+  capacity_available: true,
+  catalog_templates: 5,
+  catalog_versions_per_template: 20,
+  catalog_items: 25,
+  catalog_image_slots: 20,
+  catalog_sections_per_item: 30,
+}
+const { PartnerAccessDescription } = loadAppModule(
+  "components/crm/partner-access-description.tsx",
+)
 
 function fixture({
   role = "owner",
   hasPartnerAccess = true,
   subscription = freeSubscription,
   upgradeBlocked = hasPartnerAccess,
+  legacyBenefit = "standard",
+  accessError = null,
   existingChange = null,
   reservationError = null,
 } = {}) {
@@ -79,15 +95,29 @@ function fixture({
           assert.equal(table, "organization_members")
           return query({ role })
         },
-        rpc: async (name, params) => {
+        rpc: (name, params) => {
           assert.deepEqual(params, { org_uuid: organizationId })
+          if (name === "get_organization_subscription_access") {
+            calls.push("access")
+            return {
+              maybeSingle: async () => ({
+                data: {
+                  ...standardAccess,
+                  managed_partner_access: hasPartnerAccess,
+                  legacy_benefit_level: legacyBenefit,
+                  paid_upgrades_blocked: upgradeBlocked,
+                },
+                error: accessError,
+              }),
+            }
+          }
           if (name === "has_organization_crm_partner_access") {
             calls.push("partner")
-            return { data: hasPartnerAccess }
+            return Promise.resolve({ data: hasPartnerAccess })
           }
           assert.equal(name, "crm_partner_blocks_paid_upgrade")
           calls.push("upgrade-policy")
-          return { data: upgradeBlocked }
+          return Promise.resolve({ data: upgradeBlocked })
         },
       }),
     },
@@ -145,6 +175,7 @@ function fixture({
     "./portal-actions": { createBillingPortalSession: async () => {} },
     "./upgrade-button": { UpgradeButton: () => null },
     "./recover-checkout-button": { RecoverCheckoutButton: () => null },
+    "@/app/components/crm/partner-access-description": { PartnerAccessDescription },
   }
 
   return { calls, mocks }
@@ -165,6 +196,7 @@ async function renderBilling(options) {
 test("subscription settings display Partner and effective usage", () => {
   const { OrganizationSubscription } = loadAppModule(
     "components/crm/organization-subscription.tsx",
+    { "./partner-access-description": { PartnerAccessDescription } },
   )
   const usage = [
     {
@@ -178,25 +210,67 @@ test("subscription settings display Partner and effective usage", () => {
   ]
 
   const partner = renderToStaticMarkup(
-    OrganizationSubscription({ usage, hasPartnerAccess: true }),
+    OrganizationSubscription({
+      usage,
+      access: {
+        ...standardAccess,
+        managed_partner_access: true,
+        paid_upgrades_blocked: true,
+        catalog_image_slots: 1001,
+      },
+    }),
   )
   const standard = renderToStaticMarkup(
-    OrganizationSubscription({ usage, hasPartnerAccess: false }),
+    OrganizationSubscription({ usage, access: standardAccess }),
   )
 
   assert.match(partner, />Partner</)
-  assert.match(partner, /Managed by Third Generation Studios/)
+  assert.match(partner, /at no additional CRM subscription charge/)
   assert.match(partner, /3 \/ 10/)
-  assert.doesNotMatch(partner, />Free</)
+  assert.match(partner, /CRM subscription: Free \(active\)/)
+  assert.match(partner, /Image slots<\/dt><dd[^>]*>1,001</)
+  assert.match(standard, /Versions per template<\/dt><dd[^>]*>20</)
   assert.match(standard, />Free</)
   assert.match(standard, />active</)
+})
+
+test("settings preserve unlimited allowances and distinguish Legacy Partner+ from Managed Partner", () => {
+  const { OrganizationSubscription } = loadAppModule(
+    "components/crm/organization-subscription.tsx",
+    { "./partner-access-description": { PartnerAccessDescription } },
+  )
+  const usage = [{
+    plan_id: "pro",
+    plan_name: "Pro",
+    subscription_status: "active",
+    resource: "customers",
+    used: 3671,
+    resource_limit: null,
+  }]
+
+  const legacy = renderToStaticMarkup(OrganizationSubscription({
+    usage,
+    access: { ...standardAccess, legacy_benefit_level: "partner_plus" },
+  }))
+  assert.match(legacy, />Partner</)
+  assert.match(legacy, /CRM subscription: Pro \(active\)/)
+  assert.match(legacy, /Legacy Partner\+ capacity benefits apply/)
+  assert.match(legacy, /3,671 \/ Unlimited/)
+  assert.doesNotMatch(legacy, /additional CRM subscription charge/)
+
+  const inactive = renderToStaticMarkup(OrganizationSubscription({
+    usage: [{ ...usage[0], subscription_status: "past_due" }],
+    access: { ...standardAccess, capacity_available: false },
+  }))
+  assert.match(inactive, /Resource capacity is unavailable/)
+  assert.doesNotMatch(inactive, /Catalog limits|Unlimited/)
 })
 
 test("Partner billing omits prices and purchase controls", async () => {
   const { markup } = await renderBilling()
 
   assert.match(markup, />Partner</)
-  assert.match(markup, /Managed by Third Generation Studios/)
+  assert.match(markup, /at no additional CRM subscription charge/)
   assert.doesNotMatch(
     markup,
     /Choose Starter|Choose Pro|\$0|\/month|Manage Stripe Billing/,
@@ -211,7 +285,7 @@ test("Partner and a paid Stripe subscription retain separate billing", async () 
   assert.match(markup, /Status: active/)
   assert.match(markup, /Manage Stripe Billing/)
   assert.doesNotMatch(markup, /Upgrade your plan|\/month/)
-  assert.deepEqual(calls, ["partner", "billing", "stripe-read"])
+  assert.deepEqual(calls, ["access", "billing", "stripe-read"])
 })
 
 test("a past-due Stripe subscription is reported separately from Partner access", async () => {
@@ -224,7 +298,7 @@ test("a past-due Stripe subscription is reported separately from Partner access"
   })
 
   assert.match(markup, />Partner</)
-  assert.match(markup, /Managed by Third Generation Studios/)
+  assert.match(markup, /at no additional CRM subscription charge/)
   assert.match(markup, /Status: past due/)
   assert.match(markup, /Manage Stripe Billing/)
   assert.doesNotMatch(markup, /Choose Starter|Choose Pro|Upgrade your plan/)
@@ -235,6 +309,48 @@ test("standard Free billing still offers Starter and Pro", async () => {
 
   assert.match(markup, /Choose Starter/)
   assert.match(markup, /Choose Pro/)
+  assert.match(markup, /bg-surface/)
+  assert.doesNotMatch(markup, /bg-white|text-gray-/)
+})
+
+test("Legacy Partner presents Partner as primary and retains native Stripe options", async () => {
+  const { markup } = await renderBilling({
+    hasPartnerAccess: false,
+    legacyBenefit: "partner",
+    subscription: starterSubscription,
+  })
+  assert.match(markup, />Partner<\/h2>/)
+  assert.match(markup, /Legacy Partner capacity benefits apply/)
+  assert.match(markup, /Separate Stripe subscription/)
+  assert.match(markup, /Plan: Starter/)
+  assert.match(markup, /Upgrade your plan/)
+  assert.doesNotMatch(markup, /additional CRM subscription charge/)
+})
+
+test("standard Pro billing presents Pro and keeps existing Stripe management", async () => {
+  const { markup } = await renderBilling({
+    hasPartnerAccess: false,
+    subscription: { ...starterSubscription, plan_id: "pro" },
+  })
+  assert.match(markup, />Pro<\/h2>/)
+  assert.match(markup, /Manage Billing/)
+  assert.doesNotMatch(markup, /Upgrade your plan|Partner/)
+})
+
+test("a scheduled Managed Partner grant leaves Free current and hides checkout", async () => {
+  const { markup } = await renderBilling({
+    hasPartnerAccess: false,
+    upgradeBlocked: true,
+  })
+  assert.match(markup, />Free<\/h2>/)
+  assert.match(markup, /Managed Partner access is scheduled/)
+  assert.doesNotMatch(markup, /Choose Starter|Choose Pro|additional CRM subscription charge/)
+})
+
+test("an unavailable access read shows no purchase controls or Stripe details", async () => {
+  const { markup, calls } = await renderBilling({ accessError: { code: "42501" } })
+  assert.match(markup, /Unable to verify workspace access/)
+  assert.deepEqual(calls, ["access"])
 })
 
 test("a workspace admin receives no owner billing details", async () => {
@@ -436,12 +552,13 @@ test("platform organization directory links to the existing managed Partner sect
   assert.equal(details.match(/Existing grant form/g)?.length, 1)
 })
 
-test("settings exposes billing details only to active owners, including standard plans", async () => {
-  for (const [role, partner, canViewBilling] of [
-    ["owner", false, true],
-    ["owner", true, true],
-    ["admin", true, false],
-    ["member", false, false],
+test("settings exposes billing details only to owners and suppresses plan comparison for managed and scheduled access", async () => {
+  for (const [role, partner, upgradeBlocked, canViewBilling] of [
+    ["owner", false, false, true],
+    ["owner", true, true, true],
+    ["owner", false, true, true],
+    ["admin", true, true, false],
+    ["member", false, false, false],
   ]) {
     function query(data) {
       return {
@@ -469,11 +586,20 @@ test("settings exposes billing details only to active owners, including standard
                 maybeSingle: async () => ({ data: { role } }),
               }
             }
-            return query(table === "organization_lead_forms" ? null : [])
+            return query(table === "organization_lead_forms" ? null
+              : table === "billing_plans" ? [{ id: "free" }] : [])
           },
-          async rpc(name) {
-            if (name === "has_organization_crm_partner_access") return { data: partner }
-            return { data: [] }
+          rpc(name) {
+            if (name === "get_organization_subscription_access") {
+              return query({
+                ...standardAccess,
+                managed_partner_access: partner,
+                paid_upgrades_blocked: upgradeBlocked,
+              })
+            }
+            return Promise.resolve({
+              data: name === "get_organization_subscription_usage" ? [{ plan_id: "free" }] : [],
+            })
           },
         }),
       },
@@ -488,11 +614,15 @@ test("settings exposes billing details only to active owners, including standard
         ["organization-lead-form", "OrganizationLeadForm"],
         ["website-lead-connections", "WebsiteLeadConnections"],
       ].map(([file, exported]) => [`@/app/components/crm/${file}`, { [exported]: () => null }])),
+      "@/app/components/crm/organization-plans": {
+        OrganizationPlans: () => "Plan comparison fixture",
+      },
     })
     const markup = renderToStaticMarkup(await Settings({ params: Promise.resolve({ slug: "synthetic" }) }))
     assert.match(markup, /href="#subscription-billing"/)
     assert.match(markup, /id="subscription-billing" tabindex="-1"/)
     assert.equal(markup.includes('href="/org/synthetic/billing"'), canViewBilling, role)
+    assert.equal(markup.includes("Plan comparison fixture"), !upgradeBlocked, role)
   }
   const { markup } = await renderBilling()
   assert.match(markup, /href="\/org\/synthetic\/settings#subscription-billing"/)
