@@ -8,6 +8,7 @@
   "git": {
     "deploymentEnabled": {
       "feature/crm-003-partner-entitlements": false,
+      "feature/crm-ui-001-dropdown-chevron-spacing": false,
       "release/eck-bill-003-crm-86bedff": false
     }
   }

@@ -18,6 +18,8 @@
   --sidebar: #12372a;
   --sidebar-foreground: #e9eedb;
   --sidebar-muted: #c0d4c7;
+
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 3.5l5 5 5-5' fill='none' stroke='%2364716a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
 :root[data-theme="dark"] {
@@ -38,6 +40,11 @@
   --sidebar: #0b2117;
   --sidebar-foreground: #e9eedb;
   --sidebar-muted: #b5ccbd;
+}
+
+:root[data-theme="dark"],
+.select-on-dark {
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 3.5l5 5 5-5' fill='none' stroke='%23c0d4c7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
 @theme inline {
@@ -83,6 +90,23 @@ select:not(:disabled),
 button:disabled,
 select:disabled {
   cursor: not-allowed;
+}
+
+/* Keep the native arrow when the user's system enforces a color palette. */
+@media (forced-colors: none) {
+  select:where(:not([multiple], [size]:not([size="1"]))) {
+    --select-chevron-inset: 16px;
+    --select-chevron-size: 12px;
+
+    appearance: none;
+    background-image: var(--select-chevron);
+    background-origin: border-box;
+    background-position: right var(--select-chevron-inset) center;
+    background-repeat: no-repeat;
+    background-size: var(--select-chevron-size);
+    padding-right: calc(var(--select-chevron-inset) + var(--select-chevron-size) + 8px);
+    text-overflow: ellipsis;
+  }
 }
 
 .driver-popover.crm-walkthrough {
