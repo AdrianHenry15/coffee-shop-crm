@@ -24,7 +24,7 @@ export function WorkspaceSwitcher({ currentSlug, organizations }: Props) {
       }}
       aria-label="Select workspace"
       className="
-        w-full rounded-lg
+        select-on-dark w-full rounded-lg
         border border-sidebar-muted/30
         bg-white/10 px-3 py-2.5
         text-sm text-sidebar-foreground
