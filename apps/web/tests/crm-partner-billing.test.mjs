@@ -488,6 +488,37 @@ test("operator grant action forwards UTC dates through the signed-in user's RPC"
   }, `/admin/organizations/${organizationId}`])
 })
 
+test("operator can grant ongoing access while fixed terms still require a later end", async () => {
+  const calls = []
+  const { grantManagedPartner } = loadAppModule("admin/organizations/[id]/managed-partner-actions.ts", {
+    "next/cache": { revalidatePath: () => {} },
+    "@/app/lib/supabase/server": {
+      createClient: async () => ({
+        rpc: async (name, args) => {
+          calls.push([name, args])
+          return { error: null }
+        },
+      }),
+    },
+  })
+  const form = new FormData()
+  form.set("agreementRef", "synthetic:ongoing")
+  form.set("startsAt", "2030-01-01T00:00")
+  form.set("duration", "fixed-term")
+  assert.match(await grantManagedPartner(organizationId, userId, form), /later than the start/)
+  form.set("duration", "unknown")
+  assert.match(await grantManagedPartner(organizationId, userId, form), /Select an agreement duration/)
+  form.set("duration", "ongoing")
+  assert.equal(await grantManagedPartner(organizationId, userId, form), null)
+  assert.deepEqual(calls, [["grant_crm_partner_access", {
+    org_uuid: organizationId,
+    grant_uuid: userId,
+    starts_at: "2030-01-01T00:00:00.000Z",
+    ends_at: null,
+    agreement_ref: "synthetic:ongoing",
+  }]])
+})
+
 test("direct operator revoke respects the database authorization result", async () => {
   const { revokeManagedPartner } = loadAppModule("admin/organizations/[id]/managed-partner-actions.ts", {
     "next/cache": { revalidatePath: () => assert.fail("Unauthorized mutation") },

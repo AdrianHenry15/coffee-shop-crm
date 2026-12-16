@@ -10,6 +10,7 @@
       "feature/crm-003-partner-entitlements": false,
       "feature/crm-ui-001-dropdown-chevron-spacing": false,
       "feature/crm-ui-002-partner-billing": false,
+      "feature/crm-ui-003-theme-ongoing-partner": false,
       "release/eck-bill-003-crm-86bedff": false
     }
   }

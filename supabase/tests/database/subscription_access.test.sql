@@ -45,10 +45,10 @@ SELECT ('11000000-0000-4000-8002-' || lpad(fixture::text, 12, '0'))::uuid,
        ('11000000-0000-4000-8001-' || lpad(fixture::text, 12, '0'))::uuid,
        now() + start_offset, now() + end_offset, 'synthetic', now(), revoked_at
 FROM (VALUES
-  (5,  interval '-1 day',  interval '1 day',  NULL::timestamptz),
-  (6,  interval '1 day',   interval '2 days', NULL),
+  (5,  interval '-1 day',  NULL,              NULL::timestamptz),
+  (6,  interval '1 day',   NULL,              NULL),
   (7,  interval '-2 days', interval '-1 day', NULL),
-  (8,  interval '-1 day',  interval '1 day',  now()),
+  (8,  interval '-1 day',  NULL,              now()),
   (12, interval '-1 day',  interval '1 day',  NULL)
 ) AS grants(fixture, start_offset, end_offset, revoked_at);
 

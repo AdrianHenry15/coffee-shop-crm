@@ -136,7 +136,7 @@ export function AdministratorManager({ administrators }: Props) {
         <p
           role={feedback.success ? "status" : "alert"}
           className={`rounded-lg border border-border bg-surface p-4 text-sm ${
-            feedback.success ? "text-primary" : "text-red-600"
+            feedback.success ? "text-primary" : "text-destructive"
           }`}>
           {feedback.message}
         </p>
@@ -192,7 +192,7 @@ export function AdministratorManager({ administrators }: Props) {
                   type="button"
                   disabled={pending}
                   onClick={() => removeAccess(administrator)}
-                  className="rounded-lg border border-red-500/30 px-4 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50">
+                  className="rounded-lg border border-destructive/30 px-4 py-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50">
                   Remove access
                 </button>
               )}

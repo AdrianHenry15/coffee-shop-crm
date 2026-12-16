@@ -142,7 +142,7 @@ export function PasswordForm({ mode }: { mode: "request" | "reset" }) {
       {!isReset && <AuthCaptcha key={captchaVersion} action="password_reset" />}
 
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}

@@ -205,7 +205,7 @@ export function EstimateItemEditor({
                   type="button"
                   disabled={pending || items.length === 1}
                   onClick={() => removeItem(index)}
-                  className="w-full rounded-lg border border-red-500/20 px-3 py-3 text-sm font-medium text-red-500 transition-colors hover:bg-red-500/10 disabled:opacity-40">
+                  className="w-full rounded-lg border border-destructive/20 px-3 py-3 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-40">
                   Remove
                 </button>
               )}

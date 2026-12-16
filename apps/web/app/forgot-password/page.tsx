@@ -21,7 +21,7 @@ export default async function ForgotPasswordPage({
         </header>
 
         {error === "recovery" && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-destructive">
             Your reset link is invalid or expired. Request a new one below.
           </p>
         )}

@@ -69,7 +69,7 @@ export default async function OrganizationDetailsPage({
       <div>
         <Link
           href="/admin/organizations"
-          className="text-sm text-foreground/60 hover:underline">
+          className="text-sm text-muted hover:underline">
           ← Organizations
         </Link>
 
@@ -77,23 +77,23 @@ export default async function OrganizationDetailsPage({
           {organization.organization_name}
         </h1>
 
-        <p className="mt-2 text-sm text-foreground/60">
+        <p className="mt-2 text-sm text-muted">
           {organization.organization_slug}
         </p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <section className="space-y-4 rounded-lg border border-foreground/15 p-6">
+        <section className="space-y-4 rounded-lg border border-border bg-surface p-4 sm:p-6">
           <div>
             <h2 className="text-lg font-semibold">Subscription</h2>
 
-            <p className="text-sm text-foreground/60">
+            <p className="text-sm text-muted">
               Current CRM billing plan and subscription status
             </p>
           </div>
 
           <div>
-            <p className="text-sm text-foreground/60">Plan</p>
+            <p className="text-sm text-muted">Plan</p>
 
             <p className="mt-1 text-xl font-semibold">
               {organization.plan_name ?? "No plan"}
@@ -101,7 +101,7 @@ export default async function OrganizationDetailsPage({
           </div>
 
           <div>
-            <p className="text-sm text-foreground/60">Status</p>
+            <p className="text-sm text-muted">Status</p>
 
             <p className="mt-1 capitalize">
               {organization.subscription_status?.replaceAll("_", " ") ??
@@ -110,17 +110,17 @@ export default async function OrganizationDetailsPage({
           </div>
         </section>
 
-        <section className="space-y-4 rounded-lg border border-foreground/15 p-6">
+        <section className="space-y-4 rounded-lg border border-border bg-surface p-4 sm:p-6">
           <div>
             <h2 className="text-lg font-semibold">Legacy Partner benefits</h2>
 
-            <p className="text-sm text-foreground/60">
+            <p className="text-sm text-muted">
               Manage legacy capacity benefits here.
             </p>
           </div>
 
           <div>
-            <p className="text-sm text-foreground/60">Current level</p>
+            <p className="text-sm text-muted">Current level</p>
 
             <p className="mt-1 text-xl font-semibold">
               {formatBenefit(organization.benefit_level)}
@@ -128,7 +128,7 @@ export default async function OrganizationDetailsPage({
           </div>
 
           <div>
-            <p className="text-sm text-foreground/60">Legacy grant date</p>
+            <p className="text-sm text-muted">Legacy grant date</p>
 
             <p className="mt-1">
               {formatDate(organization.partner_granted_at)}
@@ -147,14 +147,14 @@ export default async function OrganizationDetailsPage({
         </section>
       </div>
 
-      <section className="space-y-4 rounded-lg border border-foreground/15 p-6">
+      <section className="space-y-4 rounded-lg border border-border bg-surface p-4 sm:p-6">
         <h2
           id="managed-partner-access"
           tabIndex={-1}
           className="scroll-mt-6 text-lg font-semibold">
           Managed CRM Partner access
         </h2>
-        <p className="text-sm text-foreground/60">
+        <p className="text-sm text-muted">
           Grant workspace access covered by a Third Generation Studios agreement.
         </p>
         {grantsError ? (
@@ -162,13 +162,15 @@ export default async function OrganizationDetailsPage({
         ) : (
           <>
             {managedGrants?.length ? (
-              <ul className="divide-y divide-foreground/15">
+              <ul className="divide-y divide-border">
                 {managedGrants.map((grant) => (
                   <li key={grant.grant_id} className="space-y-1 py-3">
                     <p className="break-all font-medium">{grant.agreement_ref}</p>
                     <p className="text-sm capitalize">{grant.status}</p>
                     <p className="text-sm">Starts {formatUtcTime(grant.starts_at)}</p>
-                    <p className="text-sm">Ends {formatUtcTime(grant.ends_at)}</p>
+                    <p className="text-sm">
+                      {grant.ends_at === null ? "Ongoing · No expiration date" : `Ends ${formatUtcTime(grant.ends_at)}`}
+                    </p>
                     {(grant.status === "active" || grant.status === "scheduled") && (
                       <ManagedPartnerRevokeButton
                         organizationId={organization.organization_id}
@@ -186,18 +188,18 @@ export default async function OrganizationDetailsPage({
         )}
       </section>
 
-      <section className="space-y-4 rounded-lg border border-foreground/15 p-6">
+      <section className="space-y-4 rounded-lg border border-border bg-surface p-4 sm:p-6">
         <div>
           <h2 className="text-lg font-semibold">Legacy maintenance window</h2>
 
-          <p className="text-sm text-foreground/60">
+          <p className="text-sm text-muted">
             An active window provides legacy Partner+ capacity benefits.
           </p>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <p className="text-sm text-foreground/60">Starts</p>
+            <p className="text-sm text-muted">Starts</p>
 
             <p className="mt-1">
               {formatDate(organization.maintenance_starts_at)}
@@ -205,7 +207,7 @@ export default async function OrganizationDetailsPage({
           </div>
 
           <div>
-            <p className="text-sm text-foreground/60">Ends</p>
+            <p className="text-sm text-muted">Ends</p>
 
             <p className="mt-1">
               {formatDate(organization.maintenance_ends_at)}
@@ -222,12 +224,12 @@ export default async function OrganizationDetailsPage({
         </div>
       </section>
 
-      <section className="space-y-4 rounded-lg border border-foreground/15 p-6">
+      <section className="space-y-4 rounded-lg border border-border bg-surface p-4 sm:p-6">
         <h2 className="text-lg font-semibold">Organization Information</h2>
 
         <dl className="space-y-3 text-sm">
           <div>
-            <dt className="text-foreground/60">Organization ID</dt>
+            <dt className="text-muted">Organization ID</dt>
 
             <dd className="mt-1 break-all font-mono">
               {organization.organization_id}
@@ -235,7 +237,7 @@ export default async function OrganizationDetailsPage({
           </div>
 
           <div>
-            <dt className="text-foreground/60">Created</dt>
+            <dt className="text-muted">Created</dt>
 
             <dd className="mt-1">
               {formatDate(organization.organization_created_at)}

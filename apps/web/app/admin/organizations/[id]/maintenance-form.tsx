@@ -72,7 +72,7 @@ export function MaintenanceForm({
             value={start}
             onChange={(event) => setStart(event.target.value)}
             disabled={pending}
-            className="w-full rounded-md border border-foreground/20 bg-background px-3 py-2 text-foreground"
+            className="w-full rounded-md border border-border bg-background px-3 py-2 text-foreground"
           />
         </label>
 
@@ -85,12 +85,12 @@ export function MaintenanceForm({
             onChange={(event) => setEnd(event.target.value)}
             disabled={pending}
             min={start || undefined}
-            className="w-full rounded-md border border-foreground/20 bg-background px-3 py-2 text-foreground"
+            className="w-full rounded-md border border-border bg-background px-3 py-2 text-foreground"
           />
         </label>
       </div>
 
-      <p className="text-xs text-foreground/60">
+      <p className="text-xs text-muted">
         Legacy Partner+ is active from the start date until the beginning of
         the end date, using UTC.
       </p>
@@ -100,7 +100,7 @@ export function MaintenanceForm({
           type="button"
           onClick={save}
           disabled={pending}
-          className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50">
+          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">
           {pending ? "Saving..." : "Save legacy window"}
         </button>
 
@@ -109,20 +109,20 @@ export function MaintenanceForm({
             type="button"
             onClick={clear}
             disabled={pending}
-            className="rounded-md border border-foreground/20 px-4 py-2 text-sm disabled:opacity-50">
+            className="rounded-md border border-border px-4 py-2 text-sm disabled:opacity-50">
             Clear legacy window
           </button>
         )}
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-red-500">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
 
       {success && (
-        <p role="status" className="text-sm text-green-600">
+        <p role="status" className="text-sm text-primary">
           Legacy maintenance window updated.
         </p>
       )}

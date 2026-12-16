@@ -34,16 +34,16 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8200-000000000001', true);
 SELECT throws_ok($$
   SELECT public.grant_crm_partner_access('00000000-0000-4000-8200-000000000012',
-    '00000000-0000-4000-8200-000000000022', now() + interval '1 day', now() + interval '2 days', 'test:upgrade-first')
+    '00000000-0000-4000-8200-000000000022', now() + interval '1 day', NULL, 'test:upgrade-first')
 $$, 'P0001', 'Reconcile the pending Stripe upgrade before granting CRM Partner access',
     'a winning upgrade reservation blocks even a scheduled grant');
 SELECT lives_ok($$
   SELECT public.grant_crm_partner_access('00000000-0000-4000-8200-000000000011',
-    '00000000-0000-4000-8200-000000000021', now() + interval '1 day', now() + interval '2 days', 'test:partner-first')
+    '00000000-0000-4000-8200-000000000021', now() + interval '1 day', NULL, 'test:partner-first')
 $$, 'operator can grant scheduled access to a different workspace');
 SELECT results_eq($$
-  SELECT status, agreement_ref FROM public.list_platform_crm_partner_grants('00000000-0000-4000-8200-000000000011')
-$$, $$VALUES ('scheduled'::text, 'test:partner-first'::text)$$, 'operator can see a scheduled grant without org membership');
+  SELECT status, agreement_ref, ends_at FROM public.list_platform_crm_partner_grants('00000000-0000-4000-8200-000000000011')
+$$, $$VALUES ('scheduled'::text, 'test:partner-first'::text, NULL::timestamptz)$$, 'operator can see a scheduled grant without org membership');
 SELECT is((SELECT count(*) FROM public.list_platform_crm_partner_grants('00000000-0000-4000-8200-000000000012')),
   0::bigint, 'operator listing does not include other workspaces or failed grants');
 

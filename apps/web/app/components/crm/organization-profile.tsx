@@ -105,7 +105,7 @@ export function OrganizationProfile({ slug, profile, canEdit }: Props) {
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-red-500">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}

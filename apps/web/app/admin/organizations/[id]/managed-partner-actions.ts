@@ -25,9 +25,14 @@ export async function grantManagedPartner(organizationId: string, grantId: strin
   if (!uuid.test(organizationId) || !uuid.test(grantId)) return "Invalid workspace or grant ID."
 
   const start = utcTime(form.get("startsAt"))
-  const end = utcTime(form.get("endsAt"))
+  const duration = form.get("duration") ?? "fixed-term"
+  const end = duration === "fixed-term" ? utcTime(form.get("endsAt")) : null
   const reference = form.get("agreementRef")
-  if (!start || !end || end <= start) return "Enter a valid UTC start and a later end time."
+  if (duration !== "ongoing" && duration !== "fixed-term") return "Select an agreement duration."
+  if (!start) return "Enter a valid UTC start time."
+  if (duration === "fixed-term" && (!end || end <= start)) {
+    return "Enter a valid UTC end time later than the start."
+  }
   if (typeof reference !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$/.test(reference)) {
     return "Enter an opaque agreement reference of up to 100 characters."
   }

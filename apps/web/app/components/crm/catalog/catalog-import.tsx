@@ -375,7 +375,7 @@ export function CatalogImport({ slug }: { slug: string }) {
       )}
 
       {error && (
-        <p role="alert" className="text-sm leading-6 text-red-600">
+        <p role="alert" className="text-sm leading-6 text-destructive">
           {error}
         </p>
       )}

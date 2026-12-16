@@ -119,7 +119,7 @@ export function EmailChangeForm({ currentEmail }: { currentEmail: string }) {
         <p
           role={result.success ? "status" : "alert"}
           className={`text-sm leading-6 ${
-            result.success ? "text-primary" : "text-red-600"
+            result.success ? "text-primary" : "text-destructive"
           }`}>
           {result.message}
         </p>

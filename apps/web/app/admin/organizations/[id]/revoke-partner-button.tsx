@@ -37,21 +37,21 @@ export function RevokePartnerButton({
         <button
           type="button"
           onClick={() => setConfirming(true)}
-          className="rounded-md border border-red-500/50 px-4 py-2 text-sm font-medium text-red-500 hover:bg-red-500/10">
+          className="rounded-md border border-destructive/50 px-4 py-2 text-sm font-medium text-destructive hover:bg-destructive/10">
           Revoke legacy benefits
         </button>
       ) : (
-        <div className="space-y-3 rounded-lg border border-red-500/40 p-4">
-          <h3 className="font-semibold text-red-500">
+        <div className="space-y-3 rounded-lg border border-destructive/40 p-4">
+          <h3 className="font-semibold text-destructive">
             Confirm legacy benefit revocation
           </h3>
 
-          <p className="text-sm text-foreground/70">
+          <p className="text-sm text-muted">
             Revoke legacy Partner benefits for{" "}
             <strong>{organizationName}</strong>?
           </p>
 
-          <p className="text-sm text-foreground/70">
+          <p className="text-sm text-muted">
             This removes the legacy capacity benefits and clears their
             maintenance window. CRM access will follow the workspace’s other
             valid entitlements.
@@ -62,7 +62,7 @@ export function RevokePartnerButton({
               type="button"
               onClick={handleRevoke}
               disabled={pending}
-              className="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
+              className="rounded-md bg-destructive px-4 py-2 text-sm font-medium text-destructive-foreground disabled:opacity-50">
               {pending ? "Revoking..." : "Confirm Revocation"}
             </button>
 
@@ -70,7 +70,7 @@ export function RevokePartnerButton({
               type="button"
               onClick={() => setConfirming(false)}
               disabled={pending}
-              className="rounded-md border border-foreground/20 px-4 py-2 text-sm">
+              className="rounded-md border border-border px-4 py-2 text-sm">
               Cancel
             </button>
           </div>
@@ -78,7 +78,7 @@ export function RevokePartnerButton({
       )}
 
       {error && (
-        <p role="alert" className="text-sm text-red-500">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}

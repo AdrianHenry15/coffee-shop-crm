@@ -160,7 +160,7 @@ export default async function EstimateReviewPage({
             </p>
 
             {responseError === "response" && (
-              <p role="alert" className="text-sm text-red-600">
+              <p role="alert" className="text-sm text-destructive">
                 Unable to record your response. Please try again.
               </p>
             )}

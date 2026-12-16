@@ -207,7 +207,7 @@ export function PublicLeadForm({ formId, workspaceName }: Props) {
       <AuthCaptcha key={captchaVersion} action="lead_capture" />
 
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}

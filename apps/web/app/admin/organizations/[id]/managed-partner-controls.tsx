@@ -3,11 +3,12 @@
 import { useRef, useState, useTransition } from "react"
 import { grantManagedPartner, revokeManagedPartner } from "./managed-partner-actions"
 
-const inputClass = "w-full rounded-md border border-foreground/20 bg-background px-3 py-2"
+const inputClass = "w-full min-w-0 rounded-md border border-muted bg-background px-3 py-2 text-foreground focus-visible:outline-2 focus-visible:outline-primary"
 
 export function ManagedPartnerGrantForm({ organizationId }: { organizationId: string }) {
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  const [duration, setDuration] = useState("fixed-term")
   const request = useRef<{ id: string; payload: string } | null>(null)
 
   return (
@@ -31,6 +32,7 @@ export function ManagedPartnerGrantForm({ organizationId }: { organizationId: st
             if (result === null) {
               request.current = null
               form.reset()
+              setDuration("fixed-term")
             }
           } catch {
             setError("Grant confirmation failed. Retry with the same details.")
@@ -44,21 +46,34 @@ export function ManagedPartnerGrantForm({ organizationId }: { organizationId: st
           <input name="agreementRef" required maxLength={100} className={inputClass} />
         </label>
         <p className="text-sm text-muted">Use an internal reference. Keep prices and customer details out of this field.</p>
+        <label className="block space-y-1">
+          <span>Agreement duration</span>
+          <select
+            name="duration"
+            value={duration}
+            onChange={(event) => setDuration(event.target.value)}
+            className={inputClass}>
+            <option value="fixed-term">Fixed term</option>
+            <option value="ongoing">Ongoing (no expiration date)</option>
+          </select>
+        </label>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block space-y-1">
+          <label className="block min-w-0 space-y-1">
             <span>Start (UTC)</span>
             <input type="datetime-local" name="startsAt" required className={inputClass} />
           </label>
-          <label className="block space-y-1">
-            <span>End (UTC, exclusive)</span>
-            <input type="datetime-local" name="endsAt" required className={inputClass} />
-          </label>
+          {duration === "fixed-term" && (
+            <label className="block min-w-0 space-y-1">
+              <span>End (UTC, exclusive)</span>
+              <input type="datetime-local" name="endsAt" required className={inputClass} />
+            </label>
+          )}
         </div>
-        <button className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50">
+        <button className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50">
           {pending ? "Granting…" : "Grant managed access"}
         </button>
       </fieldset>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </form>
   )
 }
@@ -76,7 +91,7 @@ export function ManagedPartnerRevokeButton({ organizationId, grantId }: {
       {confirming ? (
         <>
           <p>This ends the grant immediately. Any separate Stripe subscription remains in effect.</p>
-          <button type="button" disabled={pending} className="mr-4 text-red-700 underline" onClick={() => {
+          <button type="button" disabled={pending} className="mr-3 rounded-md bg-destructive px-3 py-2 font-medium text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50" onClick={() => {
             setError(null)
             startTransition(async () => {
               try {
@@ -93,9 +108,9 @@ export function ManagedPartnerRevokeButton({ organizationId, grantId }: {
           <button type="button" disabled={pending} onClick={() => setConfirming(false)} className="underline">Cancel</button>
         </>
       ) : (
-        <button type="button" onClick={() => setConfirming(true)} className="text-red-700 underline">Revoke grant</button>
+        <button type="button" onClick={() => setConfirming(true)} className="rounded-md border border-destructive px-3 py-2 font-medium text-destructive hover:bg-destructive/10">Revoke grant</button>
       )}
-      {error && <p role="alert" className="text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-destructive">{error}</p>}
     </div>
   )
 }
