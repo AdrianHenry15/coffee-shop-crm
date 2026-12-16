@@ -131,7 +131,7 @@ export function CustomerActivity({
         </div>
 
         {error && (
-          <p role="alert" className="text-sm text-red-500">
+          <p role="alert" className="text-sm text-destructive">
             {error}
           </p>
         )}
@@ -184,7 +184,7 @@ export function CustomerActivity({
                         setDeleteError("")
                         setSelectedActivity(activity.id)
                       }}
-                      className="rounded-lg border border-red-500/20 px-3 py-2 text-xs font-medium text-red-500 transition-colors hover:bg-red-500/10 disabled:opacity-50">
+                      className="rounded-lg border border-destructive/20 px-3 py-2 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50">
                       Delete
                     </button>
                   )}

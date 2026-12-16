@@ -312,7 +312,7 @@ export function MarketingProductPreview() {
                     ? "bg-primary text-primary-foreground"
                     : "bg-surface-secondary text-muted hover:text-foreground"
                 }`}>
-                <span className="font-mono opacity-70">
+                <span className="font-mono">
                   {String(index + 1).padStart(2, "0")}
                 </span>
 

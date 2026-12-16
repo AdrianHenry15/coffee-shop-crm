@@ -24,7 +24,7 @@ export default async function AdminLayout({
 
   return (
     <div className="min-h-screen">
-      <header className="border-b">
+      <header className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 p-4">
           <div>
             <Link
@@ -34,11 +34,11 @@ export default async function AdminLayout({
               TGS Administration
             </Link>
 
-            <p className="text-sm text-gray-500">Third Generation Studios</p>
+            <p className="text-sm text-muted">Third Generation Studios</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span className="rounded-md border px-3 py-1 text-sm capitalize">
+            <span className="rounded-md border border-border px-3 py-1 text-sm capitalize">
               Platform {platformAdminRole}
             </span>
 
@@ -52,7 +52,7 @@ export default async function AdminLayout({
 
             <Link
               href="/dashboard"
-              className="text-sm text-gray-600 hover:underline">
+              className="text-sm text-muted hover:underline">
               CRM
             </Link>
           </div>

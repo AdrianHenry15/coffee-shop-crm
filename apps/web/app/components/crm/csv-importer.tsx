@@ -82,8 +82,8 @@ export function CsvImporter({ entity, onImport }: CsvImporterProps) {
         }}
         className={`flex min-h-24 w-full items-center justify-center rounded-lg border-2 border-dashed px-4 py-5 text-center text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
           isDragging
-            ? "border-green-800 bg-green-50 text-green-900"
-            : "border-border bg-surface text-muted-foreground hover:border-green-800"
+            ? "border-primary bg-primary/10 text-primary"
+            : "border-border bg-surface text-muted hover:border-primary"
         }`}>
         {isImporting
           ? `Importing ${entity}...`
@@ -91,7 +91,7 @@ export function CsvImporter({ entity, onImport }: CsvImporterProps) {
       </button>
 
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
@@ -100,7 +100,7 @@ export function CsvImporter({ entity, onImport }: CsvImporterProps) {
         <div
           role={result.success ? "status" : "alert"}
           className="space-y-2 text-sm">
-          <p className={result.success ? "text-green-800" : "text-red-700"}>
+          <p className={result.success ? "text-primary" : "text-destructive"}>
             {result.message}
           </p>
 

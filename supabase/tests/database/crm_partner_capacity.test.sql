@@ -17,9 +17,9 @@ INSERT INTO private.crm_partner_entitlements (
 )
 VALUES
   ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001',
-   now() - interval '1 day', now() + interval '1 day', 'fixture-managed', now()),
+   now() - interval '1 day', NULL, 'fixture-managed', now()),
   ('20000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000002',
-   now() - interval '1 day', now() + interval '1 day', 'fixture-paid', now());
+   now() - interval '1 day', NULL, 'fixture-paid', now());
 
 INSERT INTO auth.users (id, aud, role, email, encrypted_password)
 SELECT

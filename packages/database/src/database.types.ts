@@ -1227,7 +1227,7 @@ isOneToOne: false
             }[]
                            },
 "grant_crm_partner_access":
-{ Args: { "agreement_ref": string,"ends_at": string,"grant_uuid": string,"org_uuid": string,"starts_at": string }; Returns: undefined
+{ Args: { "agreement_ref": string,"ends_at": string | null,"grant_uuid": string,"org_uuid": string,"starts_at": string }; Returns: undefined
                            },
 "grant_organization_partner":
 { Args: { "org_uuid": string }; Returns: undefined
@@ -1249,7 +1249,7 @@ isOneToOne: false
                            },
 "list_platform_crm_partner_grants":
 { Args: { "org_uuid": string }; Returns: {
-              "agreement_ref": string,"ends_at": string,"grant_id": string,"starts_at": string,"status": string
+              "agreement_ref": string,"ends_at": string | null,"grant_id": string,"starts_at": string,"status": string
             }[]
                            },
 "list_my_organization_invitations":

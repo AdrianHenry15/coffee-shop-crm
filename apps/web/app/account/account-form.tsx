@@ -133,7 +133,7 @@ export function AccountForm({
             <p
               role={result.success ? "status" : "alert"}
               className={`text-sm ${
-                result.success ? "text-primary" : "text-red-600"
+                result.success ? "text-primary" : "text-destructive"
               }`}>
               {result.message}
             </p>

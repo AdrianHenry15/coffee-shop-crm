@@ -29,12 +29,12 @@ export function GrantPartnerButton({
         type="button"
         onClick={handleGrant}
         disabled={pending}
-        className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50">
+        className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">
         {pending ? "Granting..." : "Grant legacy benefits"}
       </button>
 
       {error && (
-        <p role="alert" className="text-sm text-red-500">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}

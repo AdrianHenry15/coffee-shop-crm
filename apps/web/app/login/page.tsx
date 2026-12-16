@@ -47,7 +47,7 @@ export default async function LoginPage({
         )}
 
         {error === "confirmation" && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-destructive">
             That confirmation link is invalid or expired.
           </p>
         )}

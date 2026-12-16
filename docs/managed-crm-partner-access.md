@@ -1,6 +1,6 @@
 # Managed CRM Partner access
 
-Managed CRM Partner access allows Third Generation Studios (TGS) to cover a workspace’s CoffeeShopCRM access through a separate service agreement. The agreement, price, invoicing, and payment remain with TGS. Every workspace still has its normal CRM billing row. Platform operators grant CRM access to a workspace for a specific period. Existing workspace roles, legal acceptance, and tenant policies continue to govern who can use its data and features.
+Managed CRM Partner access allows Third Generation Studios (TGS) to cover a workspace’s CoffeeShopCRM access through a separate service agreement. The agreement, price, invoicing, and payment remain with TGS. Every workspace still has its normal CRM billing row. Platform operators grant CRM access to a workspace for a fixed term or on an ongoing basis. Existing workspace roles, legal acceptance, and tenant policies continue to govern who can use its data and features.
 
 ## Architecture
 
@@ -14,10 +14,10 @@ Managed CRM Partner access allows Third Generation Studios (TGS) to cover a work
 
 ## Access and billing precedence
 
-- An unrevoked grant applies from `starts_at` inclusive to `ends_at` exclusive, using the database clock. A future, expired, or revoked grant contributes no access. Activation and expiry are evaluated on demand without a scheduled job.
+- An unrevoked grant applies from `starts_at` inclusive, using the database clock. A fixed-term grant expires at `ends_at` exclusive. For an ongoing agreement, `ends_at` is NULL and access continues until manually revoked. A future, expired, or revoked grant contributes no access. Activation and expiry are evaluated on demand without a scheduled job.
 - When a grant is current and CRM billing is active or trialing, each resource uses the higher applicable allowance. A paid plan’s existing unlimited allowance still applies where applicable. Existing legacy Partner and Partner+ bonuses keep their current rules.
 - When a grant is current and CRM billing is suspended, the finite managed allowance applies. The grant does not alter raw Stripe status. Without a current grant, existing subscription status and capacity rules apply, including the pre-existing suspension behavior.
-- The Stripe webhook continues to verify the signature and retrieve current Stripe state before applying eligible updates. Customer, subscription, reservation, and plan-change checks continue to apply. Duplicate or older notifications cannot write managed grants. Cancellation or payment failure may change the Stripe billing and plan entitlement according to the existing synchronization rules. The managed grant still applies through its approved end date. An unresolved verified plan change can retain the previous CRM plan under the existing rules.
+- The Stripe webhook continues to verify the signature and retrieve current Stripe state before applying eligible updates. Customer, subscription, reservation, and plan-change checks continue to apply. Duplicate or older notifications cannot write managed grants. Cancellation or payment failure may change the Stripe billing and plan entitlement according to the existing synchronization rules. The managed grant follows its own approved dates and manual revocation. An unresolved verified plan change can retain the previous CRM plan under the existing rules.
 - A valid paid Stripe subscription continues independently. Settings show **Partner** and **Managed by Third Generation Studios** while the grant is current. The billing page presents any separate Stripe relationship and keeps the relevant billing management available. New in-app Checkout is blocked during managed access. A current or scheduled grant also blocks new in-app Starter-to-Pro upgrades. The grant and upgrade reservation paths serialize on the workspace. Reconcile any open upgrade or pending Checkout before creating a grant. Existing upgrade recovery and the Stripe billing portal remain available. A scheduled grant can coexist with paid checkout legitimately begun before its start. Stripe may still invoice a separate subscription until its owner resolves it through normal billing management.
 - Expiry and revocation remove the managed allowance. The workspace falls back to its remaining plan and any applicable legacy benefits. Existing records, workspace roles, catalog data, website connections, and paid billing survive. Current usage may exceed the new capacity. Creating more resources or activating additional members is blocked by the usual limits, without deleting or demoting existing records or members.
 
@@ -45,7 +45,7 @@ The existing platform administrator exemption for lead and customer capacity sti
 Use your individual TGS platform owner or admin account. Open **TGS Administration → Organizations → the client workspace → Managed CRM Partner access**. The section lists only that workspace’s agreement references, dates, and statuses. The controls use the signed-in operator’s session, and the database checks platform authorization and records that account as the audit actor. Workspace ownership and administration confer no grant authority.
 
 1. Confirm the workspace UUID, signed TGS agreement, approved period, and capacity policy. Resolve any pending Stripe Checkout or open paid upgrade through the existing billing support process. Record any separate subscription for the owner to review.
-2. Enter the opaque agreement reference and approved UTC start and end times. The end is exclusive. Select **Grant managed access**.
+2. Enter the opaque agreement reference and approved UTC start time. Select **Fixed term** and supply the exclusive UTC end time, or select **Ongoing** for an agreement with no expiration date. Select **Grant managed access**.
 3. If confirmation is lost, retry with the same details in the open form. The form retains its grant UUID for an exact retry. Check the workspace grant list and the `crm_partner_granted` audit event before starting a new request. From a member session, verify Partner in settings and the expected effective usage limits.
 4. Select **Revoke grant** on the intended active or scheduled grant and confirm. Check the revoked status, the `crm_partner_revoked` audit event, and the remaining plan. For a new term, create a new grant with a non-overlapping period. To correct a term, revoke it and enter a new grant. Changing billing or membership still follows its usual authorization.
 
@@ -61,9 +61,11 @@ The member-facing status RPC returns only a current-access boolean to active mem
 
 ## Deployment and rollback
 
-Apply the three migrations in order before rolling out the app version that reads the Partner RPC. The schema change creates no grants and does not rewrite existing billing, benefits, or customer data. Review the finite baseline and operator roster, agree on the provisioning and first-customer release plan, and verify synthetic grant, downgrade, and rollback paths before authorizing production provisioning.
+Apply the Managed CRM Partner migrations in order, including `20261216210000_support_ongoing_crm_partner_agreements.sql`, before rolling out the agreement duration selector. The duration migration relaxes the existing period constraint and updates the grant and read functions in place. It creates no grants and requires no backfill. Review the finite baseline and operator roster, agree on the provisioning and first-customer release plan, and verify synthetic grant, downgrade, and rollback paths before authorizing production provisioning.
 
-For one workspace, revoke its managed grant and confirm the remaining access and billing. For a code rollback, roll back the app first. The additive schema can stay in place for audit retention. A database rollback requires a forward-reviewed migration restoring the previous capacity functions and removing or disabling managed access and the new checkout guard after facilitated customer review. Preserve grant and audit history. Do not drop the entitlement table or revert unrelated Stripe or membership changes as an incident response.
+For one workspace, revoke its managed grant and confirm the remaining access and billing. To roll back the duration selector after provisioning ongoing grants, keep the nullable database schema and updated access functions. Keep administration on a version that can display and revoke ongoing grants, since the previous details page expects every grant to have an end date.
+
+Only restore a required end date and the previous function bodies if there are no NULL end dates. If ongoing grants exist, including revoked records, any schema rollback needs a reviewed disposition that preserves the approved agreement terms and audit history.
 
 ## Local verification
 

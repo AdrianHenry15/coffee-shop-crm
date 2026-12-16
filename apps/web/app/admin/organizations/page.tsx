@@ -49,13 +49,13 @@ export default async function OrganizationsPage({
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/admin" className="text-sm text-gray-500 hover:underline">
+        <Link href="/admin" className="text-sm text-muted hover:underline">
           ← Administration
         </Link>
 
         <h1 className="mt-3 text-3xl font-semibold">Organizations</h1>
 
-        <p className="mt-2 text-gray-500">
+        <p className="mt-2 text-muted">
           Manage organizations across the TGS platform.
         </p>
       </div>
@@ -70,21 +70,22 @@ export default async function OrganizationsPage({
         <input
           name="search"
           type="search"
+          aria-label="Search organizations"
           defaultValue={search}
           placeholder="Search organizations..."
-          className="w-full max-w-md rounded-md border px-3 py-2"
+          className="w-full min-w-0 max-w-md rounded-md border border-muted bg-surface px-3 py-2 text-foreground placeholder:text-muted focus-visible:outline-2 focus-visible:outline-primary"
         />
 
         <button
           type="submit"
-          className="rounded-md bg-black px-4 py-2 text-white">
+          className="rounded-md bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
           Search
         </button>
       </form>
 
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="overflow-x-auto rounded-lg border border-border bg-surface">
         <table className="w-full text-left text-sm">
-          <thead className="border-b bg-gray-50">
+          <thead className="border-b border-border bg-surface-secondary text-foreground">
             <tr>
               <th className="px-4 py-3 font-medium">Organization</th>
               <th className="px-4 py-3 font-medium">Billing plan</th>
@@ -94,7 +95,7 @@ export default async function OrganizationsPage({
             </tr>
           </thead>
 
-          <tbody className="divide-y">
+          <tbody className="divide-y divide-border">
             {organizations.map((organization) => (
               <tr key={organization.organization_id}>
                 <td className="px-4 py-4">
@@ -104,7 +105,7 @@ export default async function OrganizationsPage({
                     {organization.organization_name}
                   </Link>
 
-                  <p className="mt-1 text-xs text-gray-500">
+                  <p className="mt-1 text-xs text-muted">
                     {organization.organization_slug}
                   </p>
                   <Link
@@ -142,14 +143,14 @@ export default async function OrganizationsPage({
         </table>
 
         {organizations.length === 0 && (
-          <div className="p-8 text-center text-gray-500">
+          <div className="p-8 text-center text-muted">
             No organizations found.
           </div>
         )}
       </div>
 
       <div className="flex items-center justify-between">
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-muted">
           {total} organization{total === 1 ? "" : "s"}
         </p>
 
@@ -157,7 +158,7 @@ export default async function OrganizationsPage({
           {page > 1 && (
             <Link
               href={pageUrl(page - 1)}
-              className="rounded-md border px-4 py-2 text-sm">
+              className="rounded-md border border-border bg-surface px-4 py-2 text-sm hover:bg-surface-secondary">
               Previous
             </Link>
           )}
@@ -165,7 +166,7 @@ export default async function OrganizationsPage({
           {page < totalPages && (
             <Link
               href={pageUrl(page + 1)}
-              className="rounded-md border px-4 py-2 text-sm">
+              className="rounded-md border border-border bg-surface px-4 py-2 text-sm hover:bg-surface-secondary">
               Next
             </Link>
           )}

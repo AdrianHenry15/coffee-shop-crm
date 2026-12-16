@@ -289,7 +289,7 @@ export function JobForm({
           </div>
         </div>
         {scheduleError && (
-          <p role="alert" className="text-sm text-red-500">
+          <p role="alert" className="text-sm text-destructive">
             {scheduleError}
           </p>
         )}

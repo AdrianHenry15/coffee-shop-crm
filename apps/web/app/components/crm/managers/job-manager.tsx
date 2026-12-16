@@ -325,7 +325,7 @@ export function JobManager({ slug, timezone, job, canManage }: Props) {
           type="button"
           disabled={pending}
           onClick={() => setConfirmDelete(true)}
-          className="rounded-lg border border-red-500/30 px-4 py-2 text-sm font-medium text-red-500 transition-colors hover:bg-red-500/10 disabled:opacity-50">
+          className="rounded-lg border border-destructive/30 px-4 py-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50">
           Delete job
         </button>
       </div>

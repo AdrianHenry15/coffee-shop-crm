@@ -49,14 +49,14 @@ const primaryButton =
   "rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
 
 const dangerButton =
-  "rounded-lg border border-red-500/30 px-4 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+  "rounded-lg border border-destructive/30 px-4 py-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50"
 
 const statusStyles: Record<string, string> = {
-  new: "bg-blue-500/10 text-blue-600",
-  contacted: "bg-amber-500/10 text-amber-600",
-  qualified: "bg-emerald-500/10 text-emerald-600",
-  lost: "bg-red-500/10 text-red-600",
-  active: "bg-emerald-500/10 text-emerald-600",
+  new: "bg-info/10 text-info",
+  contacted: "bg-warning/10 text-warning",
+  qualified: "bg-primary/10 text-primary",
+  lost: "bg-destructive/10 text-destructive",
+  active: "bg-primary/10 text-primary",
   inactive: "bg-surface-secondary text-muted",
 }
 
@@ -721,7 +721,7 @@ export function ContactManager({
         )}
 
         {actionError && (
-          <p role="alert" className="mt-4 text-sm text-red-600">
+          <p role="alert" className="mt-4 text-sm text-destructive">
             {actionError}
           </p>
         )}
