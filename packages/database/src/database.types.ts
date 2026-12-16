@@ -1201,6 +1201,11 @@ isOneToOne: false
               "responded_at": string,"response": string
             }[]
                            },
+"get_organization_subscription_access":
+{ Args: { "org_uuid": string }; Returns: {
+              "capacity_available": boolean,"catalog_image_slots": number,"catalog_items": number,"catalog_sections_per_item": number,"catalog_templates": number,"catalog_versions_per_template": number,"legacy_benefit_level": string,"managed_partner_access": boolean,"paid_upgrades_blocked": boolean
+            }[]
+                           },
 "get_organization_subscription_usage":
 { Args: { "org_uuid": string }; Returns: {
               "plan_id": string,"plan_name": string,"resource": string,"resource_limit": number,"subscription_status": string,"used": number

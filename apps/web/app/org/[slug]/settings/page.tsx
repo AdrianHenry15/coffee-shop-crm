@@ -22,21 +22,22 @@ export default async function SettingsPage({ params }: Props) {
 
   const [
     { data: subscriptionUsage, error: subscriptionError },
-    { data: hasPartnerAccess, error: partnerAccessError },
+    { data: subscriptionAccess, error: subscriptionAccessError },
   ] = await Promise.all([
     supabase.rpc("get_organization_subscription_usage", {
       org_uuid: organization.id,
     }),
-    supabase.rpc("has_organization_crm_partner_access", {
+    supabase.rpc("get_organization_subscription_access", {
       org_uuid: organization.id,
-    }),
+    }).maybeSingle(),
   ])
 
-  if (subscriptionError || partnerAccessError) {
+  if (subscriptionError || subscriptionAccessError || !subscriptionAccess) {
     throw new Error("Unable to load subscription usage")
   }
 
-  const { data: billingPlans, error: plansError } = hasPartnerAccess
+  const canComparePlans = !subscriptionAccess.paid_upgrades_blocked
+  const { data: billingPlans, error: plansError } = !canComparePlans
     ? { data: [], error: null }
     : await supabase.from("billing_plans").select("*")
 
@@ -236,9 +237,7 @@ export default async function SettingsPage({ params }: Props) {
               </h2>
 
               <p className="mt-1 text-sm text-muted">
-                {hasPartnerAccess
-                  ? "Review your Partner plan and resource usage."
-                  : "Review your current plan, usage, and available upgrades."}
+                Review your workspace access, resource limits, and billing.
               </p>
             </div>
             {canEdit && (
@@ -254,10 +253,10 @@ export default async function SettingsPage({ params }: Props) {
           <div className="space-y-5">
             <OrganizationSubscription
               usage={subscriptionUsage ?? []}
-              hasPartnerAccess={hasPartnerAccess === true}
+              access={subscriptionAccess}
             />
 
-            {!hasPartnerAccess && subscriptionUsage?.[0] && (
+            {canComparePlans && subscriptionUsage?.[0] && (
               <OrganizationPlans
                 plans={sortedPlans}
                 currentPlanId={subscriptionUsage[0].plan_id}
