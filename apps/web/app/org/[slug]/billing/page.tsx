@@ -5,6 +5,7 @@ import { getOrganization } from "@/lib/organizations"
 import { createCheckoutSession } from "./actions"
 import { createBillingPortalSession } from "./portal-actions"
 import { UpgradeButton } from "./upgrade-button"
+import { scheduleDowngrade } from "./downgrade-actions"
 import { RecoverCheckoutButton } from "./recover-checkout-button"
 import { stripe } from "@/app/lib/stripe/server"
 import { PartnerAccessDescription } from "@/app/components/crm/partner-access-description"
@@ -168,6 +169,13 @@ export default async function BillingPage({ params }: BillingPageProps) {
           .maybeSingle()
       : { data: null, error: null }
 
+  const { data: downgrade, error: downgradeError } = planId === "pro" && subscription.stripe_subscription_id
+    ? await admin.from("stripe_subscription_changes")
+        .select("status, effective_at").eq("organization_id", organization.id)
+        .eq("stripe_subscription_id", subscription.stripe_subscription_id)
+        .eq("change_type", "downgrade").in("status", ["pending", "scheduled"]).maybeSingle()
+    : { data: null, error: null }
+
   const canUpgradeToPro =
     !subscriptionAccess.paid_upgrades_blocked &&
     !pendingUpgrade &&
@@ -300,6 +308,28 @@ export default async function BillingPage({ params }: BillingPageProps) {
           </div>
         )}
       </section>
+
+      {downgrade?.status === "scheduled" && downgrade.effective_at && (
+        <section className="space-y-2 rounded-xl border p-5">
+          <h2 className="text-xl font-semibold">Starter scheduled</h2>
+          <p>Pro access continues until {new Date(downgrade.effective_at).toUTCString()}.
+            Starter will then cost $24 per month.</p>
+        </section>
+      )}
+      {planId === "pro" && stripeStatus === "active" && cancellationStatusChecked &&
+        !cancellationScheduled && !subscriptionAccess.paid_upgrades_blocked &&
+        !downgradeError && downgrade?.status !== "scheduled" && (
+          <details className="space-y-3 rounded-xl border p-5">
+            <summary className="cursor-pointer font-semibold">Review downgrade to Starter</summary>
+            <p>At your next renewal, Starter costs $24 per month. You keep Pro until then.
+              Existing records stay intact. Starter limits apply to new resources.</p>
+            <form action={scheduleDowngrade.bind(null, slug)}>
+              <button className="rounded-lg bg-primary px-4 py-2 text-primary-foreground">
+                {downgrade ? "Retry scheduling" : "Schedule downgrade"}
+              </button>
+            </form>
+          </details>
+        )}
 
       {pendingUpgrade && (
         <section className="space-y-3">

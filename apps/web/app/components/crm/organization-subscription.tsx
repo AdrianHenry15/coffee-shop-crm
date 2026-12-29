@@ -15,9 +15,9 @@ type Props = {
 const resourceLabels: Record<string, string> = {
   members: "Team Members",
   customers: "Customers",
-  leads: "Leads",
-  estimates: "Estimates",
-  jobs: "Jobs",
+  leads: "Active Leads",
+  estimates: "Estimates This Month",
+  jobs: "Jobs This Month",
 }
 
 const catalogResources = [
@@ -85,7 +85,9 @@ export function OrganizationSubscription({ usage, access }: Props) {
               </h3>
 
               <p className="mt-1 text-xs text-muted">
-                Track your usage against the limits for your workspace.
+                Track your usage against your workspace limits. Estimate and job
+                creation allowances reset on the first day of each month at
+                00:00 UTC.
               </p>
             </div>
 
@@ -115,8 +117,14 @@ export function OrganizationSubscription({ usage, access }: Props) {
 
                     <span className="font-mono text-xs font-medium text-muted">
                       {formatCount.format(item.used)} /{" "}
-                      {isUnlimited ? "Unlimited" : formatCount.format(item.resource_limit)}
-                      {isFull ? " · Limit reached" : isWarning ? " · Near limit" : ""}
+                      {isUnlimited
+                        ? "Unlimited"
+                        : formatCount.format(item.resource_limit)}
+                      {isFull
+                        ? " · Limit reached"
+                        : isWarning
+                          ? " · Near limit"
+                          : ""}
                     </span>
                   </div>
 
@@ -153,7 +161,9 @@ export function OrganizationSubscription({ usage, access }: Props) {
             </h3>
             <dl className="space-y-2">
               {catalogResources.map(([key, label]) => (
-                <div key={key} className="flex flex-wrap justify-between gap-x-4 text-sm">
+                <div
+                  key={key}
+                  className="flex flex-wrap justify-between gap-x-4 text-sm">
                   <dt className="text-foreground">{label}</dt>
                   <dd className="font-mono text-muted">
                     {formatCount.format(access[key])}
@@ -165,7 +175,8 @@ export function OrganizationSubscription({ usage, access }: Props) {
         </>
       ) : (
         <p className="text-sm text-muted">
-          Resource capacity is unavailable while your CRM subscription is inactive.
+          Resource capacity is unavailable while your CRM subscription is
+          inactive.
         </p>
       )}
     </section>

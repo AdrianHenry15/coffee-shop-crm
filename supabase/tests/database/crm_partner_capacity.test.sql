@@ -95,7 +95,7 @@ SELECT lives_ok(
   $$
     INSERT INTO public.customers (organization_id, name)
     SELECT '10000000-0000-4000-8000-000000000001'::uuid, 'Synthetic Customer ' || number
-    FROM generate_series(1, 26) AS number
+    FROM generate_series(1, 51) AS number
   $$,
   'The customer insert trigger permits managed usage above Free capacity'
 );
@@ -117,7 +117,7 @@ SELECT results_eq(
     SELECT resource_limit, used_count, remaining_count, is_unlimited
     FROM public.get_contact_import_capacity('10000000-0000-4000-8000-000000000001', 'customers')
   $$,
-  $$ VALUES (5000, 26::bigint, 4974::bigint, false) $$,
+  $$ VALUES (5000, 51::bigint, 4949::bigint, false) $$,
   'Contact import reports the real managed allowance to the workspace owner'
 );
 
@@ -178,8 +178,8 @@ SELECT results_eq(
     )
     FROM unnest(ARRAY['members', 'customers', 'estimates']) AS resource
   $$,
-  $$ VALUES ('members', 10), ('customers', 5000), ('estimates', NULL::integer) $$,
-  'Managed capacity extends Starter and preserves already purchased unlimited estimates'
+  $$ VALUES ('members', 10), ('customers', 5000), ('estimates', 250) $$,
+  'Managed capacity extends commercial Starter estimates to 250'
 );
 
 -- A separate, existing Pro subscription is represented as a verified local billing fixture.
@@ -189,7 +189,7 @@ WHERE organization_id = '10000000-0000-4000-8000-000000000002';
 
 SELECT is(
   private.get_effective_subscription_limit('10000000-0000-4000-8000-000000000002', 'customers'),
-  NULL::integer, 'Managed access preserves the existing paid Pro customer allowance'
+  5000, 'Managed access preserves the commercial Pro customer allowance'
 );
 
 SELECT set_config(
@@ -299,7 +299,7 @@ WHERE organization_id = '10000000-0000-4000-8000-000000000002';
 
 SELECT is(
   private.get_effective_subscription_limit('10000000-0000-4000-8000-000000000002', 'customers'),
-  NULL::integer, 'A workspace returns to its paid Pro allowances after revocation'
+  5000, 'A workspace returns to its commercial Pro allowances after revocation'
 );
 
 -- Simulate the end of the managed-only workspace term without waiting.
@@ -311,7 +311,7 @@ WHERE id = '20000000-0000-4000-8000-000000000001';
 
 SELECT is(
   private.get_effective_subscription_limit('10000000-0000-4000-8000-000000000001', 'customers'),
-  25, 'An expired grant returns to the Free customer allowance'
+  50, 'An expired grant returns to the Free customer allowance'
 );
 
 SELECT results_eq(
@@ -323,7 +323,7 @@ SELECT results_eq(
     FROM public.organizations AS workspace
     WHERE id = '10000000-0000-4000-8000-000000000001'
   $$,
-  $$ VALUES (10::bigint, 26::bigint, 6::bigint) $$,
+  $$ VALUES (10::bigint, 51::bigint, 6::bigint) $$,
   'Expiry preserves existing members, customers and catalog records above Free capacity'
 );
 

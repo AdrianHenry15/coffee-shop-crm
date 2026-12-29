@@ -149,7 +149,7 @@ select is(
     )
     where resource = 'customers'
   ),
-  25,
+  50,
   'Free customer limit is reported correctly'
 );
 
@@ -220,7 +220,7 @@ select throws_ok(
 );
 
 -- =========================================================
--- Starter plan and unlimited resources
+-- Starter commercial resource allowances
 -- =========================================================
 
 set local role postgres;
@@ -251,16 +251,17 @@ select is(
   'Starter customer limit is reported correctly'
 );
 
--- Test 10: Unlimited resources return NULL.
-select ok(
+-- Test 10: Starter monthly estimate allowance.
+select is(
   (
-    select resource_limit is null
+    select resource_limit
     from public.get_organization_subscription_usage(
       '00000000-0000-4000-8000-000000002711'
     )
     where resource = 'estimates'
   ),
-  'Unlimited estimates are represented by NULL'
+  100,
+  'Starter allows 100 monthly estimates'
 );
 
 select * from finish();

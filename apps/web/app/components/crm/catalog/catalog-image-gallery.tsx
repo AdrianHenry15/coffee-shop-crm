@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { createClient } from "@/app/lib/supabase/client"
 import { optimizeCatalogImage } from "@/app/lib/catalog/optimize-image"
 import { getCatalogCapacityError } from "@/app/lib/catalog/capacity-errors"
+import { retryCatalogLock } from "@/app/lib/catalog/lock-retry"
 
 type GalleryImage = {
   id: string
@@ -162,12 +163,14 @@ export function CatalogImageGallery({
             .remove([reservation.object_path])
 
           if (!cleanupError) {
-            const { error: releaseError } = await supabase
-              .from("catalog_item_images")
-              .delete()
-              .eq("id", reservation.id)
-              .eq("organization_id", organizationId)
-              .eq("item_id", itemId)
+            const { error: releaseError } = await retryCatalogLock(() =>
+              supabase
+                .from("catalog_item_images")
+                .delete()
+                .eq("id", reservation.id)
+                .eq("organization_id", organizationId)
+                .eq("item_id", itemId)
+            )
 
             if (releaseError) {
               console.error("Unable to release image slot:", releaseError)

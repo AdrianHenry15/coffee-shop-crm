@@ -68,14 +68,14 @@ SELECT results_eq(
     ORDER BY fixture
   $$,
   $$ VALUES
-    (1,  false, 'standard', false, true,  ARRAY[5,20,25,20,30]),
-    (2,  false, 'standard', false, true,  ARRAY[25,50,250,200,30]),
+    (1,  false, 'standard', false, true,  ARRAY[5,20,10,20,30]),
+    (2,  false, 'standard', false, true,  ARRAY[25,50,100,200,30]),
     (3,  false, 'standard', false, true,  ARRAY[100,100,1000,1000,30]),
     (4,  false, 'partner',  false, true,  ARRAY[25,50,250,500,30]),
     (5,  true,  'standard', true,  true,  ARRAY[100,100,1000,1000,30]),
-    (6,  false, 'standard', true,  true,  ARRAY[5,20,25,20,30]),
-    (7,  false, 'standard', false, true,  ARRAY[5,20,25,20,30]),
-    (8,  false, 'standard', false, true,  ARRAY[5,20,25,20,30]),
+    (6,  false, 'standard', true,  true,  ARRAY[5,20,10,20,30]),
+    (7,  false, 'standard', false, true,  ARRAY[5,20,10,20,30]),
+    (8,  false, 'standard', false, true,  ARRAY[5,20,10,20,30]),
     (9,  false, 'standard', false, false, ARRAY[NULL,NULL,NULL,NULL,NULL]::integer[]),
     (12, true,  'partner',  true,  true,  ARRAY[100,100,1000,1000,30])
   $$,

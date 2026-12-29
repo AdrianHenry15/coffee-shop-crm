@@ -38,12 +38,12 @@ values (
   'active'
 );
 
--- Begin with 24 existing customers.
+-- Begin with 49 existing customers.
 insert into public.customers (organization_id, name)
 select
   '00000000-0000-4000-8000-000000002511',
   'Existing Customer ' || number
-from generate_series(1, 24) as number;
+from generate_series(1, 49) as number;
 
 -- Create two leads for conversion.
 insert into public.leads (
@@ -94,7 +94,7 @@ select is(
     where organization_id =
       '00000000-0000-4000-8000-000000002511'
   ),
-  25,
+  50,
   'Successful conversion reaches the Free customer limit'
 );
 
@@ -142,7 +142,7 @@ select is(
     where organization_id =
       '00000000-0000-4000-8000-000000002511'
   ),
-  25,
+  50,
   'Failed conversion does not increase customer usage'
 );
 
@@ -195,8 +195,8 @@ select is(
     where organization_id =
       '00000000-0000-4000-8000-000000002511'
   ),
-  26,
-  'Starter conversion increases customer usage to 26'
+  51,
+  'Starter conversion increases customer usage to 51'
 );
 
 select * from finish();

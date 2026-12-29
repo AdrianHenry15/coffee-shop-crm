@@ -2,6 +2,11 @@
 
 import { revalidatePath } from "next/cache"
 import { getCatalogAccess } from "@/app/lib/catalog/access"
+import { getCatalogCapacityError } from "@/app/lib/catalog/capacity-errors"
+import {
+  isCatalogLockContention,
+  retryCatalogLock,
+} from "@/app/lib/catalog/lock-retry"
 import { readCatalogPricing } from "@/app/lib/catalog/pricing"
 import { parseCatalogSections } from "@/app/lib/catalog/sections"
 import type { CatalogAttributes } from "@/app/lib/catalog/types"
@@ -207,28 +212,32 @@ export async function saveCatalogWorkingDraft(
     return { error: "This product's status changed. Reload the editor." }
   }
 
-  const { data: saved, error: saveError } = await supabase.rpc(
-    "catalog_working_draft_editor_action",
-    {
-      p_organization_id: organization.id,
-      p_item_id: itemId,
-      p_draft_id: draftId,
-      p_expected_revision: expectedRevision,
-      p_action: "save",
-      p_payload: {
-        item_data: {
-          template_version_id: item.template_version_id,
-          name,
-          slug: item.slug,
-          summary: summary || null,
-          attributes,
-          ...pricing.pricing,
-          currency: item.currency,
+  const validatedAttributes = attributes
+
+  const { data: saved, error: saveError } = await retryCatalogLock(() =>
+    supabase.rpc(
+      "catalog_working_draft_editor_action",
+      {
+        p_organization_id: organization.id,
+        p_item_id: itemId,
+        p_draft_id: draftId,
+        p_expected_revision: expectedRevision,
+        p_action: "save",
+        p_payload: {
+          item_data: {
+            template_version_id: item.template_version_id,
+            name,
+            slug: item.slug,
+            summary: summary || null,
+            attributes: validatedAttributes,
+            ...pricing.pricing,
+            currency: item.currency,
+          },
+          sections,
+          images,
         },
-        sections,
-        images,
       },
-    },
+    )
   )
 
   const revision =
@@ -243,7 +252,10 @@ export async function saveCatalogWorkingDraft(
       error:
         saveError?.code === "40001"
           ? "This draft changed elsewhere. Keep your unsaved changes and reopen the editor before saving."
-          : "Unable to save the draft. Check the product fields, content, and images.",
+          : isCatalogLockContention(saveError)
+            ? "An image operation is still in progress. Wait briefly and save again."
+            : getCatalogCapacityError(saveError) ??
+              "Unable to save the draft. Check the product fields, content, and images.",
     }
   }
 
@@ -251,16 +263,18 @@ export async function saveCatalogWorkingDraft(
 
   if (!publish) return { revision, published: false }
 
-  const { data: published, error: publishError } = await supabase.rpc(
-    "catalog_working_draft_editor_action",
-    {
-      p_organization_id: organization.id,
-      p_item_id: itemId,
-      p_draft_id: draftId,
-      p_expected_revision: revision,
-      p_action: "publish",
-      p_payload: {},
-    },
+  const { data: published, error: publishError } = await retryCatalogLock(() =>
+    supabase.rpc(
+      "catalog_working_draft_editor_action",
+      {
+        p_organization_id: organization.id,
+        p_item_id: itemId,
+        p_draft_id: draftId,
+        p_expected_revision: revision,
+        p_action: "publish",
+        p_payload: {},
+      },
+    )
   )
 
   if (publishError || !isObject(published) || published.item_id !== itemId) {
@@ -274,7 +288,9 @@ export async function saveCatalogWorkingDraft(
       error:
         publishError?.code === "40001"
           ? "Your draft was saved, but the live product changed. Reload before publishing."
-          : "Your draft was saved, but could not be published. Complete required fields and confirm every selected image has uploaded.",
+          : isCatalogLockContention(publishError)
+            ? "Your draft was saved, but an image operation is still in progress. Try publishing again."
+            : "Your draft was saved, but could not be published. Complete required fields and confirm every selected image has uploaded.",
     }
   }
 
@@ -336,7 +352,8 @@ export async function reserveCatalogWorkingDraftImage(
       error:
         error?.code === "40001"
           ? "This draft changed elsewhere. Reopen the editor before uploading."
-          : "Unable to reserve an image slot. Check your gallery and workspace limits.",
+          : getCatalogCapacityError(error) ??
+            "Unable to reserve an image slot. Check your gallery and workspace limits.",
     }
   }
 
@@ -368,23 +385,29 @@ export async function releaseCatalogWorkingDraftImage(
     return { error: "Invalid image removal request." }
   }
 
-  const { data, error } = await supabase.rpc(
-    "catalog_working_draft_editor_action",
-    {
-      p_organization_id: organization.id,
-      p_item_id: itemId,
-      p_draft_id: draftId,
-      p_expected_revision: expectedRevision,
-      p_action: "release_image",
-      p_payload: {
-        image_id: imageId,
+  const { data, error } = await retryCatalogLock(() =>
+    supabase.rpc(
+      "catalog_working_draft_editor_action",
+      {
+        p_organization_id: organization.id,
+        p_item_id: itemId,
+        p_draft_id: draftId,
+        p_expected_revision: expectedRevision,
+        p_action: "release_image",
+        p_payload: {
+          image_id: imageId,
+        },
       },
-    },
+    )
   )
 
   if (error || !isObject(data) || data.released !== true) {
     console.error("Unable to release working-draft image:", error)
-    return { error: "Unable to remove the unused upload." }
+    return {
+      error: isCatalogLockContention(error)
+        ? "The image operation is still in progress. Try removing it again."
+        : "Unable to remove the unused upload.",
+    }
   }
 
   return {}
@@ -412,16 +435,18 @@ export async function discardCatalogWorkingDraft(
     return { error: "Invalid draft request." }
   }
 
-  const { data, error } = await supabase.rpc(
-    "catalog_working_draft_editor_action",
-    {
-      p_organization_id: organization.id,
-      p_item_id: itemId,
-      p_draft_id: draftId,
-      p_expected_revision: expectedRevision,
-      p_action: "discard",
-      p_payload: {},
-    },
+  const { data, error } = await retryCatalogLock(() =>
+    supabase.rpc(
+      "catalog_working_draft_editor_action",
+      {
+        p_organization_id: organization.id,
+        p_item_id: itemId,
+        p_draft_id: draftId,
+        p_expected_revision: expectedRevision,
+        p_action: "discard",
+        p_payload: {},
+      },
+    )
   )
 
   if (error || !isObject(data) || data.item_id !== itemId) {
@@ -431,7 +456,9 @@ export async function discardCatalogWorkingDraft(
       error:
         error?.code === "40001"
           ? "This draft changed elsewhere. Reopen the editor before discarding."
-          : "Unable to discard the draft. Please try again.",
+          : isCatalogLockContention(error)
+            ? "An image operation is still in progress. Try discarding again."
+            : "Unable to discard the draft. Please try again.",
     }
   }
 

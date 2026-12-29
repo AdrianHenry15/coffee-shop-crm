@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { getCatalogAccess } from "@/app/lib/catalog/access"
+import { retryCatalogLock } from "@/app/lib/catalog/lock-retry"
 
 type ImageActionResult = {
   error?: string
@@ -105,14 +106,16 @@ export async function removeCatalogImage(
     return { error: "Unable to remove the image file. Please try again." }
   }
 
-  const { data: deleted, error: deleteError } = await supabase
-    .from("catalog_item_images")
-    .delete()
-    .eq("id", image.id)
-    .eq("item_id", itemId)
-    .eq("organization_id", organization.id)
-    .select("id")
-    .single()
+  const { data: deleted, error: deleteError } = await retryCatalogLock(() =>
+    supabase
+      .from("catalog_item_images")
+      .delete()
+      .eq("id", image.id)
+      .eq("item_id", itemId)
+      .eq("organization_id", organization.id)
+      .select("id")
+      .single()
+  )
 
   refreshGallery(slug, itemId)
 

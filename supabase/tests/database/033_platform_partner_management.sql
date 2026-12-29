@@ -263,7 +263,7 @@ select is(
     )
     where resource = 'customers'
   ),
-  25,
+  50,
   'Revocation restores Standard customer limits'
 );
 
