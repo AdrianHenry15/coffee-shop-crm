@@ -112,7 +112,10 @@ export async function importContactCsv(
       imported: 0,
       skipped: rows.length,
       issues,
-      message: `Your ${entity} allowance is full. Remove existing contacts or upgrade your plan before importing.`,
+      message:
+        entity === "leads"
+          ? "Your active lead allowance is full. Archive existing leads, mark them as lost, or upgrade your plan before importing."
+          : "Your customer allowance is full. Remove existing customers or upgrade your plan before importing.",
     }
   }
 

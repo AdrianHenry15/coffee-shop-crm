@@ -64,8 +64,8 @@ select is(
   private.get_effective_subscription_limit(
     (select id from effective_test_org), 'customers'
   ),
-  25,
-  'Free Standard allows 25 customers'
+  50,
+  'Free Standard allows 50 customers'
 );
 
 -- Grant permanent Partner benefits.

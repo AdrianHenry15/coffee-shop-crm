@@ -36,6 +36,12 @@ export function getCatalogCapacityError(error: unknown): string | null {
         "Remove unused images or contact support."
       )
 
+    case "Catalog storage limit reached":
+      return (
+        "Your workspace has reached its catalog storage limit. " +
+        "Remove unused images or review your subscription plan."
+      )
+
     case "Catalog limit reached for sections":
       return "This item has reached its content-section limit."
 

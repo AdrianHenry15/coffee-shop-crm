@@ -14,14 +14,14 @@ values (
 );
 
 -- =========================================================
--- 1. Free Standard: 25 customers
+-- 1. Free Standard: 50 customers
 -- =========================================================
 
 insert into public.customers (organization_id, name)
 select
   '00000000-0000-4000-8000-000000003101',
   'Customer ' || number
-from generate_series(1, 25) as number;
+from generate_series(1, 50) as number;
 
 select is(
   (
@@ -30,8 +30,8 @@ select is(
     where organization_id =
       '00000000-0000-4000-8000-000000003101'
   ),
-  25,
-  'Free Standard allows 25 customers'
+  50,
+  'Free Standard allows 50 customers'
 );
 
 select throws_ok(
@@ -39,12 +39,12 @@ select throws_ok(
     insert into public.customers (organization_id, name)
     values (
       '00000000-0000-4000-8000-000000003101',
-      'Customer 26'
+      'Customer 51'
     )
   $$,
   'P0001',
   'Subscription limit reached for customers',
-  'Free Standard rejects customer 26'
+  'Free Standard rejects customer 51'
 );
 
 -- =========================================================
@@ -84,7 +84,7 @@ insert into public.customers (organization_id, name)
 select
   '00000000-0000-4000-8000-000000003101',
   'Partner Customer ' || number
-from generate_series(27, 250) as number;
+from generate_series(52, 250) as number;
 
 select is(
   (

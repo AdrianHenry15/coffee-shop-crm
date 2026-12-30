@@ -68,7 +68,7 @@ select is(
 );
 
 -- =========================================================
--- Estimates: Free limit = 10
+-- Estimates: Free limit = 5
 -- =========================================================
 
 insert into public.estimates (
@@ -77,7 +77,7 @@ insert into public.estimates (
 select
   '00000000-0000-4000-8000-000000002401',
   '00000000-0000-4000-8000-000000002402'
-from generate_series(1, 10);
+from generate_series(1, 5);
 
 select is(
   (
@@ -86,8 +86,8 @@ select is(
     where organization_id =
       '00000000-0000-4000-8000-000000002401'
   ),
-  10,
-  'Free allows 10 estimates'
+  5,
+  'Free allows 5 estimates'
 );
 
 select throws_ok(
@@ -102,7 +102,7 @@ select throws_ok(
   $$,
   'P0001',
   'Subscription limit reached for estimates',
-  'Free rejects estimate 11'
+  'Free rejects estimate 6'
 );
 
 select is(
@@ -112,7 +112,7 @@ select is(
     where organization_id =
       '00000000-0000-4000-8000-000000002401'
   ),
-  10,
+  5,
   'Rejected estimate does not increase usage'
 );
 
@@ -197,7 +197,7 @@ select lives_ok(
       '00000000-0000-4000-8000-000000002402'
     )
   $$,
-  'Starter allows estimate 11'
+  'Starter allows estimate 6'
 );
 
 select lives_ok(

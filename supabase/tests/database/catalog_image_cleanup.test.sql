@@ -275,6 +275,17 @@ SELECT ok(
 
 SELECT ok(
   EXISTS (
+    SELECT 1 FROM private.catalog_image_cleanup_jobs
+    WHERE organization_id = current_setting('test.cleanup_org')::uuid
+      AND split_part(object_path, '/', 3) =
+        current_setting('test.cleanup_abandoned') || '.webp'
+      AND reservation_only AND completed_at IS NULL
+  ),
+  'An abandoned reservation retains a protective cleanup record'
+);
+
+SELECT ok(
+  EXISTS (
     SELECT 1
     FROM public.catalog_item_images
     WHERE id = current_setting('test.cleanup_fresh')::uuid
@@ -458,6 +469,40 @@ SELECT throws_ok(
   '23514',
   'A deleted image path cannot be reused',
   'A completed cleanup tombstone prevents immediate path reuse'
+);
+
+INSERT INTO storage.objects (bucket_id, name, metadata)
+VALUES ('catalog-images', current_setting('test.cleanup_missing_path'), '{"size":2048}');
+
+SELECT is(
+  private.get_catalog_image_slots_used(current_setting('test.cleanup_org')::uuid),
+  5::bigint,
+  'A late upload is charged even before the next cleanup pass'
+);
+
+CREATE TEMP TABLE cleanup_late_claim AS
+SELECT * FROM public.claim_catalog_image_cleanup(100);
+
+SELECT ok(
+  EXISTS (
+    SELECT 1 FROM private.catalog_image_cleanup_jobs
+    WHERE object_path = current_setting('test.cleanup_missing_path')
+      AND completed_at IS NULL AND lease_token IS NULL
+      AND NOT reservation_only AND not_before > clock_timestamp()
+  ),
+  'Late uploads reopen completed jobs with a fresh grace period'
+);
+
+SELECT is(
+  private.get_catalog_image_slots_used(current_setting('test.cleanup_org')::uuid),
+  5::bigint,
+  'Reopening a job does not double-count the late upload'
+);
+
+SELECT ok(
+  NOT has_function_privilege('authenticated', 'private.catalog_storage_object_lock_key(text)', 'EXECUTE')
+  AND NOT has_function_privilege('anon', 'private.catalog_storage_object_lock_key(text)', 'EXECUTE'),
+  'Browser roles cannot invoke the internal storage lock helper'
 );
 
 SELECT * FROM finish();

@@ -29,7 +29,7 @@ select is(
 -- Free customer limit
 -- =========================================================
 
--- Insert exactly 25 customers.
+-- Insert exactly 50 customers.
 insert into public.customers (
   organization_id,
   name
@@ -37,9 +37,9 @@ insert into public.customers (
 select
   '00000000-0000-4000-8000-000000002201',
   'Test Customer ' || number
-from generate_series(1, 25) as number;
+from generate_series(1, 50) as number;
 
--- Test 2: Free allows 25 customers.
+-- Test 2: Free allows 50 customers.
 select is(
   (
     select count(*)::integer
@@ -47,11 +47,11 @@ select is(
     where organization_id =
       '00000000-0000-4000-8000-000000002201'
   ),
-  25,
-  'Free plan allows 25 customers'
+  50,
+  'Free plan allows 50 customers'
 );
 
--- Test 3: Customer 26 is rejected.
+-- Test 3: Customer 51 is rejected.
 select throws_ok(
   $$
     insert into public.customers (
@@ -60,16 +60,16 @@ select throws_ok(
     )
     values (
       '00000000-0000-4000-8000-000000002201',
-      'Customer 26'
+      'Customer 51'
     )
   $$,
   'P0001',
   'Subscription limit reached for customers',
-  'Free plan rejects customer 26'
+  'Free plan rejects customer 51'
 );
 
 -- =========================================================
--- Pro unlimited customers
+-- Pro commercial customer allowance
 -- =========================================================
 
 update public.organization_subscriptions
@@ -86,7 +86,7 @@ select lives_ok(
     )
     values (
       '00000000-0000-4000-8000-000000002201',
-      'Customer 26'
+      'Customer 51'
     )
   $$,
   'Pro plan allows customers beyond the Free limit'

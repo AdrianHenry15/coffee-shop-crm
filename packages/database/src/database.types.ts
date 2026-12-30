@@ -1145,6 +1145,9 @@ isOneToOne: false
 "complete_stripe_checkout":
 { Args: { "p_customer_id": string,"p_plan_id": string,"p_price_id": string,"p_reservation_id": string,"p_session_id": string,"p_status": string,"p_subscription_id": string }; Returns: undefined
                            },
+"complete_stripe_subscription_downgrade":
+{ Args: { "p_change_id": string,"p_customer_id": string,"p_period_start": string,"p_price_id": string,"p_schedule_id": string,"p_subscription_id": string }; Returns: undefined
+                           },
 "complete_stripe_subscription_upgrade":
 { Args: { "p_change_id": string,"p_customer_id": string,"p_invoice_id": string,"p_price_id": string,"p_subscription_id": string }; Returns: undefined
                            },

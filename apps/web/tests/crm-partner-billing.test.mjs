@@ -9,7 +9,10 @@ const loadDependency = createRequire(import.meta.url)
 
 // Render the app's TSX with its existing compiler and stub the I/O imports.
 function loadAppModule(file, mocks = {}) {
-  const source = readFileSync(new URL(`../app/${file}`, import.meta.url), "utf8")
+  const source = readFileSync(
+    new URL(`../app/${file}`, import.meta.url),
+    "utf8",
+  )
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: {
       module: ts.ModuleKind.CommonJS,
@@ -126,7 +129,8 @@ function fixture({
         calls.push("billing")
         return {
           from: (table) => {
-            if (table === "organization_subscriptions") return query(subscription)
+            if (table === "organization_subscriptions")
+              return query(subscription)
             if (table === "stripe_subscription_changes") {
               return {
                 ...query(existingChange),
@@ -134,7 +138,10 @@ function fixture({
                   calls.push("reserve-upgrade")
                   return {
                     select: () => ({
-                      single: async () => ({ data: null, error: reservationError }),
+                      single: async () => ({
+                        data: null,
+                        error: reservationError,
+                      }),
                     }),
                   }
                 },
@@ -173,9 +180,12 @@ function fixture({
     },
     "./actions": { createCheckoutSession: async () => {} },
     "./portal-actions": { createBillingPortalSession: async () => {} },
+    "./downgrade-actions": { scheduleDowngrade: async () => {} },
     "./upgrade-button": { UpgradeButton: () => null },
     "./recover-checkout-button": { RecoverCheckoutButton: () => null },
-    "@/app/components/crm/partner-access-description": { PartnerAccessDescription },
+    "@/app/components/crm/partner-access-description": {
+      PartnerAccessDescription,
+    },
   }
 
   return { calls, mocks }
@@ -239,29 +249,35 @@ test("settings preserve unlimited allowances and distinguish Legacy Partner+ fro
     "components/crm/organization-subscription.tsx",
     { "./partner-access-description": { PartnerAccessDescription } },
   )
-  const usage = [{
-    plan_id: "pro",
-    plan_name: "Pro",
-    subscription_status: "active",
-    resource: "customers",
-    used: 3671,
-    resource_limit: null,
-  }]
+  const usage = [
+    {
+      plan_id: "pro",
+      plan_name: "Pro",
+      subscription_status: "active",
+      resource: "customers",
+      used: 3671,
+      resource_limit: null,
+    },
+  ]
 
-  const legacy = renderToStaticMarkup(OrganizationSubscription({
-    usage,
-    access: { ...standardAccess, legacy_benefit_level: "partner_plus" },
-  }))
+  const legacy = renderToStaticMarkup(
+    OrganizationSubscription({
+      usage,
+      access: { ...standardAccess, legacy_benefit_level: "partner_plus" },
+    }),
+  )
   assert.match(legacy, />Partner</)
   assert.match(legacy, /CRM subscription: Pro \(active\)/)
   assert.match(legacy, /Legacy Partner\+ capacity benefits apply/)
   assert.match(legacy, /3,671 \/ Unlimited/)
   assert.doesNotMatch(legacy, /additional CRM subscription charge/)
 
-  const inactive = renderToStaticMarkup(OrganizationSubscription({
-    usage: [{ ...usage[0], subscription_status: "past_due" }],
-    access: { ...standardAccess, capacity_available: false },
-  }))
+  const inactive = renderToStaticMarkup(
+    OrganizationSubscription({
+      usage: [{ ...usage[0], subscription_status: "past_due" }],
+      access: { ...standardAccess, capacity_available: false },
+    }),
+  )
   assert.match(inactive, /Resource capacity is unavailable/)
   assert.doesNotMatch(inactive, /Catalog limits|Unlimited/)
 })
@@ -278,7 +294,9 @@ test("Partner billing omits prices and purchase controls", async () => {
 })
 
 test("Partner and a paid Stripe subscription retain separate billing", async () => {
-  const { markup, calls } = await renderBilling({ subscription: starterSubscription })
+  const { markup, calls } = await renderBilling({
+    subscription: starterSubscription,
+  })
 
   assert.match(markup, /Separate Stripe subscription/)
   assert.match(markup, /Plan: Starter/)
@@ -344,11 +362,16 @@ test("a scheduled Managed Partner grant leaves Free current and hides checkout",
   })
   assert.match(markup, />Free<\/h2>/)
   assert.match(markup, /Managed Partner access is scheduled/)
-  assert.doesNotMatch(markup, /Choose Starter|Choose Pro|additional CRM subscription charge/)
+  assert.doesNotMatch(
+    markup,
+    /Choose Starter|Choose Pro|additional CRM subscription charge/,
+  )
 })
 
 test("an unavailable access read shows no purchase controls or Stripe details", async () => {
-  const { markup, calls } = await renderBilling({ accessError: { code: "42501" } })
+  const { markup, calls } = await renderBilling({
+    accessError: { code: "42501" },
+  })
   assert.match(markup, /Unable to verify workspace access/)
   assert.deepEqual(calls, ["access"])
 })
@@ -362,14 +385,17 @@ test("a workspace admin receives no owner billing details", async () => {
 
 test("a stale Checkout action checks Partner access before privileged reads or Stripe", async () => {
   const { calls, mocks } = fixture()
-  const { createCheckoutSession } = loadAppModule("org/[slug]/billing/actions.ts", {
-    ...mocks,
-    "next/navigation": { redirect: () => assert.fail("Unexpected redirect") },
-    "@/app/lib/stripe/plans": {
-      STRIPE_PLANS: { starter: { priceId: "price_synthetic" } },
+  const { createCheckoutSession } = loadAppModule(
+    "org/[slug]/billing/actions.ts",
+    {
+      ...mocks,
+      "next/navigation": { redirect: () => assert.fail("Unexpected redirect") },
+      "@/app/lib/stripe/plans": {
+        STRIPE_PLANS: { starter: { priceId: "price_synthetic" } },
+      },
+      "@/app/lib/stripe/reconcile-checkout": {},
     },
-    "@/app/lib/stripe/reconcile-checkout": {},
-  })
+  )
 
   await assert.rejects(
     createCheckoutSession("synthetic", "starter"),
@@ -379,7 +405,10 @@ test("a stale Checkout action checks Partner access before privileged reads or S
 })
 
 function upgradeFixture(options) {
-  const { calls, mocks } = fixture({ subscription: starterSubscription, ...options })
+  const { calls, mocks } = fixture({
+    subscription: starterSubscription,
+    ...options,
+  })
   const actions = loadAppModule("org/[slug]/billing/upgrade-actions.ts", {
     ...mocks,
     "@/app/lib/stripe/plans": {
@@ -437,7 +466,12 @@ test("a Partner grant that wins the reservation race blocks the Stripe mutation"
     reservationError: { code: "P0001" },
   })
   await assert.rejects(upgradeToPro("synthetic"), /blocks new paid upgrades/)
-  assert.deepEqual(calls, ["billing", "upgrade-policy", "stripe-read", "reserve-upgrade"])
+  assert.deepEqual(calls, [
+    "billing",
+    "upgrade-policy",
+    "stripe-read",
+    "reserve-upgrade",
+  ])
 })
 
 test("an existing Stripe upgrade can be recovered without opening a new reservation", async () => {
@@ -455,84 +489,117 @@ test("an existing Stripe upgrade can be recovered without opening a new reservat
 })
 
 test("stale recovery cannot initiate a charge once the previous upgrade is gone", async () => {
-  const { calls, resumeProUpgrade } = upgradeFixture({ hasPartnerAccess: false })
+  const { calls, resumeProUpgrade } = upgradeFixture({
+    hasPartnerAccess: false,
+  })
   await assert.rejects(resumeProUpgrade("synthetic"), /No pending upgrade/)
   assert.deepEqual(calls, ["billing"])
 })
 
 test("operator grant action forwards UTC dates through the signed-in user's RPC", async () => {
   const calls = []
-  const { grantManagedPartner } = loadAppModule("admin/organizations/[id]/managed-partner-actions.ts", {
-    "next/cache": { revalidatePath: (path) => calls.push(path) },
-    "@/app/lib/supabase/server": {
-      createClient: async () => ({
-        rpc: async (name, args) => {
-          assert.equal(name, "grant_crm_partner_access")
-          calls.push(args)
-          return { error: null }
-        },
-      }),
+  const { grantManagedPartner } = loadAppModule(
+    "admin/organizations/[id]/managed-partner-actions.ts",
+    {
+      "next/cache": { revalidatePath: (path) => calls.push(path) },
+      "@/app/lib/supabase/server": {
+        createClient: async () => ({
+          rpc: async (name, args) => {
+            assert.equal(name, "grant_crm_partner_access")
+            calls.push(args)
+            return { error: null }
+          },
+        }),
+      },
     },
-  })
+  )
   const form = new FormData()
   form.set("agreementRef", "synthetic:ref")
   form.set("startsAt", "2030-01-01T00:00")
   form.set("endsAt", "2031-01-01T00:00")
   assert.equal(await grantManagedPartner(organizationId, userId, form), null)
-  assert.deepEqual(calls, [{
-    org_uuid: organizationId,
-    grant_uuid: userId,
-    starts_at: "2030-01-01T00:00:00.000Z",
-    ends_at: "2031-01-01T00:00:00.000Z",
-    agreement_ref: "synthetic:ref",
-  }, `/admin/organizations/${organizationId}`])
+  assert.deepEqual(calls, [
+    {
+      org_uuid: organizationId,
+      grant_uuid: userId,
+      starts_at: "2030-01-01T00:00:00.000Z",
+      ends_at: "2031-01-01T00:00:00.000Z",
+      agreement_ref: "synthetic:ref",
+    },
+    `/admin/organizations/${organizationId}`,
+  ])
 })
 
 test("operator can grant ongoing access while fixed terms still require a later end", async () => {
   const calls = []
-  const { grantManagedPartner } = loadAppModule("admin/organizations/[id]/managed-partner-actions.ts", {
-    "next/cache": { revalidatePath: () => {} },
-    "@/app/lib/supabase/server": {
-      createClient: async () => ({
-        rpc: async (name, args) => {
-          calls.push([name, args])
-          return { error: null }
-        },
-      }),
+  const { grantManagedPartner } = loadAppModule(
+    "admin/organizations/[id]/managed-partner-actions.ts",
+    {
+      "next/cache": { revalidatePath: () => {} },
+      "@/app/lib/supabase/server": {
+        createClient: async () => ({
+          rpc: async (name, args) => {
+            calls.push([name, args])
+            return { error: null }
+          },
+        }),
+      },
     },
-  })
+  )
   const form = new FormData()
   form.set("agreementRef", "synthetic:ongoing")
   form.set("startsAt", "2030-01-01T00:00")
   form.set("duration", "fixed-term")
-  assert.match(await grantManagedPartner(organizationId, userId, form), /later than the start/)
+  assert.match(
+    await grantManagedPartner(organizationId, userId, form),
+    /later than the start/,
+  )
   form.set("duration", "unknown")
-  assert.match(await grantManagedPartner(organizationId, userId, form), /Select an agreement duration/)
+  assert.match(
+    await grantManagedPartner(organizationId, userId, form),
+    /Select an agreement duration/,
+  )
   form.set("duration", "ongoing")
   assert.equal(await grantManagedPartner(organizationId, userId, form), null)
-  assert.deepEqual(calls, [["grant_crm_partner_access", {
-    org_uuid: organizationId,
-    grant_uuid: userId,
-    starts_at: "2030-01-01T00:00:00.000Z",
-    ends_at: null,
-    agreement_ref: "synthetic:ongoing",
-  }]])
+  assert.deepEqual(calls, [
+    [
+      "grant_crm_partner_access",
+      {
+        org_uuid: organizationId,
+        grant_uuid: userId,
+        starts_at: "2030-01-01T00:00:00.000Z",
+        ends_at: null,
+        agreement_ref: "synthetic:ongoing",
+      },
+    ],
+  ])
 })
 
 test("direct operator revoke respects the database authorization result", async () => {
-  const { revokeManagedPartner } = loadAppModule("admin/organizations/[id]/managed-partner-actions.ts", {
-    "next/cache": { revalidatePath: () => assert.fail("Unauthorized mutation") },
-    "@/app/lib/supabase/server": {
-      createClient: async () => ({
-        rpc: async (name, args) => {
-          assert.equal(name, "revoke_crm_partner_access")
-          assert.deepEqual(args, { org_uuid: organizationId, grant_uuid: userId })
-          return { error: { code: "42501", message: "Denied" } }
-        },
-      }),
+  const { revokeManagedPartner } = loadAppModule(
+    "admin/organizations/[id]/managed-partner-actions.ts",
+    {
+      "next/cache": {
+        revalidatePath: () => assert.fail("Unauthorized mutation"),
+      },
+      "@/app/lib/supabase/server": {
+        createClient: async () => ({
+          rpc: async (name, args) => {
+            assert.equal(name, "revoke_crm_partner_access")
+            assert.deepEqual(args, {
+              org_uuid: organizationId,
+              grant_uuid: userId,
+            })
+            return { error: { code: "42501", message: "Denied" } }
+          },
+        }),
+      },
     },
-  })
-  assert.match(await revokeManagedPartner(organizationId, userId), /administrator access is required/)
+  )
+  assert.match(
+    await revokeManagedPartner(organizationId, userId),
+    /administrator access is required/,
+  )
 })
 
 test("platform organization directory links to the existing managed Partner section", async () => {
@@ -553,32 +620,43 @@ test("platform organization directory links to the existing managed Partner sect
       }),
     },
   })
-  const directory = renderToStaticMarkup(await Directory({ searchParams: Promise.resolve({}) }))
-  assert.ok(directory.includes(`href="/admin/organizations/${organizationId}#managed-partner-access"`))
+  const directory = renderToStaticMarkup(
+    await Directory({ searchParams: Promise.resolve({}) }),
+  )
+  assert.ok(
+    directory.includes(
+      `href="/admin/organizations/${organizationId}#managed-partner-access"`,
+    ),
+  )
   assert.match(directory, /Managed Partner access.*for Fixture Workspace/)
 
-  const { default: Details } = loadAppModule("admin/organizations/[id]/page.tsx", {
-    "@/app/lib/supabase/server": {
-      createClient: async () => ({
-        rpc(name, params) {
-          assert.deepEqual(params, { org_uuid: organizationId })
-          if (name === "get_platform_organization_details") {
-            return { single: async () => ({ data: organization }) }
-          }
-          assert.equal(name, "list_platform_crm_partner_grants")
-          return Promise.resolve({ data: [] })
-        },
-      }),
+  const { default: Details } = loadAppModule(
+    "admin/organizations/[id]/page.tsx",
+    {
+      "@/app/lib/supabase/server": {
+        createClient: async () => ({
+          rpc(name, params) {
+            assert.deepEqual(params, { org_uuid: organizationId })
+            if (name === "get_platform_organization_details") {
+              return { single: async () => ({ data: organization }) }
+            }
+            assert.equal(name, "list_platform_crm_partner_grants")
+            return Promise.resolve({ data: [] })
+          },
+        }),
+      },
+      "./grant-partner-button": { GrantPartnerButton: () => null },
+      "./maintenance-form": { MaintenanceForm: () => null },
+      "./revoke-partner-button": { RevokePartnerButton: () => null },
+      "./managed-partner-controls": {
+        ManagedPartnerGrantForm: () => "Existing grant form",
+        ManagedPartnerRevokeButton: () => null,
+      },
     },
-    "./grant-partner-button": { GrantPartnerButton: () => null },
-    "./maintenance-form": { MaintenanceForm: () => null },
-    "./revoke-partner-button": { RevokePartnerButton: () => null },
-    "./managed-partner-controls": {
-      ManagedPartnerGrantForm: () => "Existing grant form",
-      ManagedPartnerRevokeButton: () => null,
-    },
-  })
-  const details = renderToStaticMarkup(await Details({ params: Promise.resolve({ id: organizationId }) }))
+  )
+  const details = renderToStaticMarkup(
+    await Details({ params: Promise.resolve({ id: organizationId }) }),
+  )
   assert.match(details, /id="managed-partner-access" tabindex="-1"/)
   assert.equal(details.match(/Existing grant form/g)?.length, 1)
 })
@@ -593,67 +671,101 @@ test("settings exposes billing details only to owners and suppresses plan compar
   ]) {
     function query(data) {
       return {
-        select() { return this },
-        eq() { return this },
+        select() {
+          return this
+        },
+        eq() {
+          return this
+        },
         maybeSingle: async () => ({ data }),
         order: async () => ({ data }),
         then: (resolve) => resolve({ data }),
       }
     }
 
-    const { default: Settings } = loadAppModule("org/[slug]/settings/page.tsx", {
-      "@/lib/organizations": { getOrganization: async () => ({ id: organizationId }) },
-      "@/app/lib/supabase/server": {
-        createClient: async () => ({
-          auth: { getUser: async () => ({ data: { user: { id: userId } } }) },
-          from(table) {
-            if (table === "organization_members") {
-              return {
-                ...query([]),
-                eq(column, value) {
-                  if (column === "status") assert.equal(value, "active")
-                  return this
-                },
-                maybeSingle: async () => ({ data: { role } }),
+    const { default: Settings } = loadAppModule(
+      "org/[slug]/settings/page.tsx",
+      {
+        "@/lib/organizations": {
+          getOrganization: async () => ({ id: organizationId }),
+        },
+        "@/app/lib/supabase/server": {
+          createClient: async () => ({
+            auth: { getUser: async () => ({ data: { user: { id: userId } } }) },
+            from(table) {
+              if (table === "organization_members") {
+                return {
+                  ...query([]),
+                  eq(column, value) {
+                    if (column === "status") assert.equal(value, "active")
+                    return this
+                  },
+                  maybeSingle: async () => ({ data: { role } }),
+                }
               }
-            }
-            return query(table === "organization_lead_forms" ? null
-              : table === "billing_plans" ? [{ id: "free" }] : [])
-          },
-          rpc(name) {
-            if (name === "get_organization_subscription_access") {
-              return query({
-                ...standardAccess,
-                managed_partner_access: partner,
-                paid_upgrades_blocked: upgradeBlocked,
+              return query(
+                table === "organization_lead_forms"
+                  ? null
+                  : table === "billing_plans"
+                    ? [{ id: "free" }]
+                    : [],
+              )
+            },
+            rpc(name) {
+              if (name === "get_organization_subscription_access") {
+                return query({
+                  ...standardAccess,
+                  managed_partner_access: partner,
+                  paid_upgrades_blocked: upgradeBlocked,
+                })
+              }
+              return Promise.resolve({
+                data:
+                  name === "get_organization_subscription_usage"
+                    ? [{ plan_id: "free" }]
+                    : [],
               })
-            }
-            return Promise.resolve({
-              data: name === "get_organization_subscription_usage" ? [{ plan_id: "free" }] : [],
-            })
-          },
-        }),
+            },
+          }),
+        },
+        "@/app/lib/auth/config": {
+          getAuthConfig: () => ({ siteUrl: "http://localhost:3000" }),
+        },
+        ...Object.fromEntries(
+          [
+            ["organization-settings", "OrganizationSettings"],
+            ["organization-profile", "OrganizationProfile"],
+            ["organization-members", "OrganizationMembers"],
+            ["organization-subscription", "OrganizationSubscription"],
+            ["organization-plans", "OrganizationPlans"],
+            ["organization-invitations", "OrganizationInvitations"],
+            ["organization-lead-form", "OrganizationLeadForm"],
+            ["website-lead-connections", "WebsiteLeadConnections"],
+          ].map(([file, exported]) => [
+            `@/app/components/crm/${file}`,
+            { [exported]: () => null },
+          ]),
+        ),
+        "@/app/components/crm/organization-plans": {
+          OrganizationPlans: () => "Plan comparison fixture",
+        },
       },
-      "@/app/lib/auth/config": { getAuthConfig: () => ({ siteUrl: "http://localhost:3000" }) },
-      ...Object.fromEntries([
-        ["organization-settings", "OrganizationSettings"],
-        ["organization-profile", "OrganizationProfile"],
-        ["organization-members", "OrganizationMembers"],
-        ["organization-subscription", "OrganizationSubscription"],
-        ["organization-plans", "OrganizationPlans"],
-        ["organization-invitations", "OrganizationInvitations"],
-        ["organization-lead-form", "OrganizationLeadForm"],
-        ["website-lead-connections", "WebsiteLeadConnections"],
-      ].map(([file, exported]) => [`@/app/components/crm/${file}`, { [exported]: () => null }])),
-      "@/app/components/crm/organization-plans": {
-        OrganizationPlans: () => "Plan comparison fixture",
-      },
-    })
-    const markup = renderToStaticMarkup(await Settings({ params: Promise.resolve({ slug: "synthetic" }) }))
+    )
+    const markup = renderToStaticMarkup(
+      await Settings({ params: Promise.resolve({ slug: "synthetic" }) }),
+    )
     assert.match(markup, /href="#subscription-billing"/)
     assert.match(markup, /id="subscription-billing" tabindex="-1"/)
-    assert.equal(markup.includes('href="/org/synthetic/billing"'), canViewBilling, role)
-    assert.equal(markup.includes("Plan comparison fixture"), !upgradeBlocked, role)
+    assert.equal(
+      markup.includes('href="/org/synthetic/billing"'),
+      canViewBilling,
+      role,
+    )
+    assert.equal(
+      markup.includes("Plan comparison fixture"),
+      !upgradeBlocked,
+      role,
+    )
   }
   const { markup } = await renderBilling()
   assert.match(markup, /href="\/org\/synthetic\/settings#subscription-billing"/)

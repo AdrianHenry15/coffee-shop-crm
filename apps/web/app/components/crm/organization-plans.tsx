@@ -16,9 +16,9 @@ const resources: {
 }[] = [
   { key: "max_members", label: "Team members" },
   { key: "max_customers", label: "Customers" },
-  { key: "max_leads", label: "Leads" },
-  { key: "max_estimates", label: "Estimates" },
-  { key: "max_jobs", label: "Jobs" },
+  { key: "max_leads", label: "Active leads" },
+  { key: "max_estimates", label: "Monthly estimates" },
+  { key: "max_jobs", label: "Monthly jobs" },
 ]
 
 export function OrganizationPlans({ plans, currentPlanId }: Props) {
