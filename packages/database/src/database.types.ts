@@ -1490,7 +1490,29 @@ isOneToOne: false
     }
                   ]
                 }
-          }
+          
+"commerce_checkout_reservations": {
+                  Row: {
+                    "amount_cents": number,"created_at": string,"currency": string,"environment": string,"id": string,"operation_key": string,"order_id": string,"organization_id": string,"provider": string,"provider_account_ref": string,"provider_session_ref": string | null,"retry_until": string,"status": string,"storefront_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"created_at"?: string,"currency"?: string,"environment"?: string,"id"?: string,"operation_key"?: string,"order_id": string,"organization_id": string,"provider"?: string,"provider_account_ref": string,"provider_session_ref"?: string | null,"retry_until"?: string,"status"?: string,"storefront_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"created_at"?: string,"currency"?: string,"environment"?: string,"id"?: string,"operation_key"?: string,"order_id"?: string,"organization_id"?: string,"provider"?: string,"provider_account_ref"?: string,"provider_session_ref"?: string | null,"retry_until"?: string,"status"?: string,"storefront_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "commerce_checkout_order_fkey"
+      columns: ["order_id","organization_id","storefront_id","currency","amount_cents"]
+isOneToOne: false
+      referencedRelation: "commerce_orders"
+      referencedColumns: ["id","organization_id","storefront_id","currency","total_cents"]
+    }
+                  ]
+                };
+}
           Views: {
             [_ in never]: never
           }
@@ -1888,7 +1910,33 @@ isOneToOne: false
               "display_name": string,"email": string,"user_id": string
             }[]
                            }
-          }
+          
+"commerce_consume_checkout_attempt":
+{ Args: { "p_organization_id": string,"p_storefront_id": string }; Returns: boolean };
+"commerce_confirm_stripe_payment": {
+Args: {
+p_organization_id: string;
+p_order_id: string;
+p_operation_key: string;
+p_account_ref: string;
+p_session_ref: string;
+p_payment_ref: string;
+p_event_ref: string;
+p_payload_sha256: string;
+p_amount_cents: number;
+};
+Returns: Json;
+};
+"commerce_claim_checkout":
+{ Args: { "p_organization_id": string,"p_provider_account_ref": string,"p_reservation_id": string,"p_storefront_id": string }; Returns: Json
+                           };
+"commerce_prepare_checkout":
+{ Args: { "p_customer_email": string,"p_idempotency_key": string,"p_organization_id": string,"p_provider_account_ref": string,"p_quantity": number,"p_storefront_id": string,"p_variant_id": string }; Returns: Json
+                           };
+"commerce_record_checkout_session":
+{ Args: { "p_operation_key": string,"p_organization_id": string,"p_provider_account_ref": string,"p_provider_session_ref": string,"p_reservation_id": string,"p_storefront_id": string }; Returns: Json
+                           };
+}
           Enums: {
             [_ in never]: never
           }
