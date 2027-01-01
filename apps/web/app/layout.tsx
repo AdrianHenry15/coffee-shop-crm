@@ -1,19 +1,20 @@
 import type { Metadata } from "next"
-import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google"
 import { themeScript } from "./lib/theme-script"
 import "./globals.css"
 
-const plexSans = IBM_Plex_Sans({
+import localFont from "next/font/local"
+
+const geist = localFont({
   variable: "--font-plex-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  src: "../node_modules/next/dist/next-devtools/server/font/geist-latin.woff2",
+  weight: "100 900",
   display: "swap",
 })
 
-const plexMono = IBM_Plex_Mono({
+const plexMono = localFont({
   variable: "--font-plex-mono",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  src: "../node_modules/next/dist/next-devtools/server/font/geist-mono-latin.woff2",
+  weight: "100 900",
   display: "swap",
 })
 
@@ -31,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${plexSans.variable} ${plexMono.variable} h-full antialiased`}>
+      className={`${geist.variable} ${plexMono.variable} h-full antialiased`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

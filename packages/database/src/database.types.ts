@@ -203,7 +203,383 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"customer_activities": {
+                },"commerce_digital_assets": {
+                  Row: {
+                    "asset_key": string,"bucket_id": string,"content_type": string,"created_at": string,"file_name": string,"id": string,"object_path": string | null,"organization_id": string,"sha256": string,"size_bytes": number,"status": string,"updated_at": string,"version_number": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asset_key"?: string,"bucket_id"?: string,"content_type": string,"created_at"?: string,"file_name": string,"id"?: string,"object_path"?: never,"organization_id": string,"sha256": string,"size_bytes": number,"status"?: string,"updated_at"?: string,"version_number"?: number
+                  }
+                  Update: {
+                    "asset_key"?: string,"bucket_id"?: string,"content_type"?: string,"created_at"?: string,"file_name"?: string,"id"?: string,"object_path"?: never,"organization_id"?: string,"sha256"?: string,"size_bytes"?: number,"status"?: string,"updated_at"?: string,"version_number"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "commerce_digital_assets_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"commerce_entitlements": {
+                  Row: {
+                    "activated_at": string | null,"asset_id": string,"created_at": string,"expires_at": string | null,"id": string,"order_item_id": string,"organization_id": string,"revoked_at": string | null,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activated_at"?: string | null,"asset_id": string,"created_at"?: string,"expires_at"?: string | null,"id"?: string,"order_item_id": string,"organization_id": string,"revoked_at"?: string | null,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "activated_at"?: string | null,"asset_id"?: string,"created_at"?: string,"expires_at"?: string | null,"id"?: string,"order_item_id"?: string,"organization_id"?: string,"revoked_at"?: string | null,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "commerce_entitlements_asset_id_organization_id_fkey"
+      columns: ["asset_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "commerce_digital_assets"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "commerce_entitlements_order_item_id_organization_id_fkey"
+      columns: ["order_item_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "commerce_order_items"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+                },"commerce_fulfillments": {
+                  Row: {
+                    "created_at": string,"external_order_ref": string | null,"fulfillment_type": string,"id": string,"idempotency_key": string,"order_item_id": string,"organization_id": string,"quantity": number,"status": string,"supplier_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"external_order_ref"?: string | null,"fulfillment_type": string,"id"?: string,"idempotency_key"?: string,"order_item_id": string,"organization_id": string,"quantity": number,"status"?: string,"supplier_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"external_order_ref"?: string | null,"fulfillment_type"?: string,"id"?: string,"idempotency_key"?: string,"order_item_id"?: string,"organization_id"?: string,"quantity"?: number,"status"?: string,"supplier_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "commerce_fulfillments_order_item_id_organization_id_fkey"
+      columns: ["order_item_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "commerce_order_items"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "commerce_fulfillments_supplier_id_organization_id_fkey"
+      columns: ["supplier_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "commerce_suppliers"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+                },"commerce_idempotency_requests": {
+                  Row: {
+                    "created_at": string,"id": string,"idempotency_key": string,"operation": string,"order_id": string,"organization_id": string,"request_payload": NonNullable<Json>,"storefront_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"idempotency_key": string,"operation": string,"order_id": string,"organization_id": string,"request_payload": NonNullable<Json>,"storefront_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"idempotency_key"?: string,"operation"?: string,"order_id"?: string,"organization_id"?: string,"request_payload"?: NonNullable<Json>,"storefront_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "commerce_idempotency_requests_order_id_organization_id_fkey"
+      columns: ["order_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "commerce_orders"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "commerce_idempotency_requests_storefront_id_organization_i_fkey"
+      columns: ["storefront_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "commerce_storefronts"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+                },"commerce_order_items": {
+                  Row: {
+                    "attributes_snapshot": NonNullable<Json>,"created_at": string,"currency": string,"fulfillment_type": string,"id": string,"line_total_cents": number | null,"order_id": string,"organization_id": string,"product_name": string,"quantity": number,"sku": string,"source_catalog_item_id": string,"source_variant_id": string,"unit_price_cents": number,"variant_name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attributes_snapshot"?: NonNullable<Json>,"created_at"?: string,"currency"?: string,"fulfillment_type": string,"id"?: string,"line_total_cents"?: never,"order_id": string,"organization_id": string,"product_name": string,"quantity": number,"sku": string,"source_catalog_item_id": string,"source_variant_id": string,"unit_price_cents": number,"variant_name": string
+                  }
+                  Update: {
+                    "attributes_snapshot"?: NonNullable<Json>,"created_at"?: string,"currency"?: string,"fulfillment_type"?: string,"id"?: string,"line_total_cents"?: never,"order_id"?: string,"organization_id"?: string,"product_name"?: string,"quantity"?: number,"sku"?: string,"source_catalog_item_id"?: string,"source_variant_id"?: string,"unit_price_cents"?: number,"variant_name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "commerce_order_items_order_id_organization_id_fkey"
+      columns: ["order_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "commerce_orders"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+                },"commerce_orders": {
+                  Row: {
+                    "created_at": string,"currency": string,"customer_email": string,"customer_name": string | null,"discount_cents": number,"id": string,"order_number": string,"organization_id": string,"shipping_cents": number,"status": string,"storefront_id": string,"subtotal_cents": number,"tax_cents": number,"total_cents": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"currency"?: string,"customer_email": string,"customer_name"?: string | null,"discount_cents"?: number,"id"?: string,"order_number": string,"organization_id": string,"shipping_cents"?: number,"status"?: string,"storefront_id": string,"subtotal_cents"?: number,"tax_cents"?: number,"total_cents"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"currency"?: string,"customer_email"?: string,"customer_name"?: string | null,"discount_cents"?: number,"id"?: string,"order_number"?: string,"organization_id"?: string,"shipping_cents"?: number,"status"?: string,"storefront_id"?: string,"subtotal_cents"?: number,"tax_cents"?: number,"total_cents"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "commerce_orders_storefront_id_organization_id_fkey"
+      columns: ["storefront_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "commerce_storefronts"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+                },"commerce_outbox": {
+                  Row: {
+                    "created_at": string,"id": string,"operation": string,"operation_key": string,"order_id": string,"organization_id": string,"payload": NonNullable<Json>,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"operation": string,"operation_key": string,"order_id": string,"organization_id": string,"payload"?: NonNullable<Json>,"status"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"operation"?: string,"operation_key"?: string,"order_id"?: string,"organization_id"?: string,"payload"?: NonNullable<Json>,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "commerce_outbox_order_id_organization_id_fkey"
+      columns: ["order_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "commerce_orders"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+                },"commerce_payments": {
+                  Row: {
+                    "amount_cents": number,"created_at": string,"currency": string,"id": string,"order_id": string,"organization_id": string,"provider": string,"provider_account_ref": string,"provider_payment_ref": string,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"created_at"?: string,"currency"?: string,"id"?: string,"order_id": string,"organization_id": string,"provider": string,"provider_account_ref": string,"provider_payment_ref": string,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"created_at"?: string,"currency"?: string,"id"?: string,"order_id"?: string,"organization_id"?: string,"provider"?: string,"provider_account_ref"?: string,"provider_payment_ref"?: string,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "commerce_payments_order_id_organization_id_fkey"
+      columns: ["order_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "commerce_orders"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+                },"commerce_products": {
+                  Row: {
+                    "catalog_item_id": string,"created_at": string,"id": string,"organization_id": string,"status": string,"storefront_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "catalog_item_id": string,"created_at"?: string,"id"?: string,"organization_id": string,"status"?: string,"storefront_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "catalog_item_id"?: string,"created_at"?: string,"id"?: string,"organization_id"?: string,"status"?: string,"storefront_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "commerce_products_catalog_item_id_organization_id_fkey"
+      columns: ["catalog_item_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "catalog_items"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "commerce_products_storefront_id_organization_id_fkey"
+      columns: ["storefront_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "commerce_storefronts"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+                },"commerce_provider_events": {
+                  Row: {
+                    "environment": string,"event_type": string,"id": string,"organization_id": string,"payload_sha256": string,"provider": string,"provider_account_ref": string,"provider_event_ref": string,"received_at": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "environment"?: string,"event_type": string,"id"?: string,"organization_id": string,"payload_sha256": string,"provider": string,"provider_account_ref": string,"provider_event_ref": string,"received_at"?: string,"status"?: string
+                  }
+                  Update: {
+                    "environment"?: string,"event_type"?: string,"id"?: string,"organization_id"?: string,"payload_sha256"?: string,"provider"?: string,"provider_account_ref"?: string,"provider_event_ref"?: string,"received_at"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "commerce_provider_events_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"commerce_shipments": {
+                  Row: {
+                    "carrier": string | null,"created_at": string,"delivered_at": string | null,"fulfillment_id": string,"id": string,"organization_id": string,"shipped_at": string | null,"status": string,"tracking_number": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "carrier"?: string | null,"created_at"?: string,"delivered_at"?: string | null,"fulfillment_id": string,"id"?: string,"organization_id": string,"shipped_at"?: string | null,"status"?: string,"tracking_number"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "carrier"?: string | null,"created_at"?: string,"delivered_at"?: string | null,"fulfillment_id"?: string,"id"?: string,"organization_id"?: string,"shipped_at"?: string | null,"status"?: string,"tracking_number"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "commerce_shipments_fulfillment_id_organization_id_fkey"
+      columns: ["fulfillment_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "commerce_fulfillments"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+                },"commerce_storage_allocations": {
+                  Row: {
+                    "created_at": string,"enabled": boolean,"max_bytes": number,"organization_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"enabled"?: boolean,"max_bytes"?: number,"organization_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"enabled"?: boolean,"max_bytes"?: number,"organization_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "commerce_storage_allocations_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: true
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"commerce_storefronts": {
+                  Row: {
+                    "created_at": string,"currency": string,"fulfillment_country": string,"id": string,"merchant_mode": string,"name": string,"organization_id": string,"slug": string,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"currency"?: string,"fulfillment_country"?: string,"id"?: string,"merchant_mode"?: string,"name": string,"organization_id": string,"slug": string,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"currency"?: string,"fulfillment_country"?: string,"id"?: string,"merchant_mode"?: string,"name"?: string,"organization_id"?: string,"slug"?: string,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "commerce_storefronts_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"commerce_supplier_skus": {
+                  Row: {
+                    "created_at": string,"currency": string,"external_product_ref": string,"external_variant_ref": string,"id": string,"organization_id": string,"status": string,"supplier_id": string,"unit_cost_cents": number | null,"updated_at": string,"variant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"currency"?: string,"external_product_ref": string,"external_variant_ref": string,"id"?: string,"organization_id": string,"status"?: string,"supplier_id": string,"unit_cost_cents"?: number | null,"updated_at"?: string,"variant_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"currency"?: string,"external_product_ref"?: string,"external_variant_ref"?: string,"id"?: string,"organization_id"?: string,"status"?: string,"supplier_id"?: string,"unit_cost_cents"?: number | null,"updated_at"?: string,"variant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "commerce_supplier_skus_supplier_id_organization_id_fkey"
+      columns: ["supplier_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "commerce_suppliers"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "commerce_supplier_skus_variant_id_organization_id_fkey"
+      columns: ["variant_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "commerce_variants"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+                },"commerce_suppliers": {
+                  Row: {
+                    "created_at": string,"external_account_ref": string,"id": string,"name": string,"organization_id": string,"provider": string,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"external_account_ref": string,"id"?: string,"name": string,"organization_id": string,"provider": string,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"external_account_ref"?: string,"id"?: string,"name"?: string,"organization_id"?: string,"provider"?: string,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "commerce_suppliers_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"commerce_variant_assets": {
+                  Row: {
+                    "asset_id": string,"created_at": string,"id": string,"organization_id": string,"variant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asset_id": string,"created_at"?: string,"id"?: string,"organization_id": string,"variant_id": string
+                  }
+                  Update: {
+                    "asset_id"?: string,"created_at"?: string,"id"?: string,"organization_id"?: string,"variant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "commerce_variant_assets_asset_id_organization_id_fkey"
+      columns: ["asset_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "commerce_digital_assets"
+      referencedColumns: ["id","organization_id"]
+    },{
+      foreignKeyName: "commerce_variant_assets_variant_id_organization_id_fkey"
+      columns: ["variant_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "commerce_variants"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+                },"commerce_variants": {
+                  Row: {
+                    "attributes": NonNullable<Json>,"availability": string,"created_at": string,"currency": string,"fulfillment_type": string,"id": string,"name": string,"organization_id": string,"price_cents": number,"product_id": string,"sku": string,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attributes"?: NonNullable<Json>,"availability"?: string,"created_at"?: string,"currency"?: string,"fulfillment_type": string,"id"?: string,"name": string,"organization_id": string,"price_cents": number,"product_id": string,"sku": string,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "attributes"?: NonNullable<Json>,"availability"?: string,"created_at"?: string,"currency"?: string,"fulfillment_type"?: string,"id"?: string,"name"?: string,"organization_id"?: string,"price_cents"?: number,"product_id"?: string,"sku"?: string,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "commerce_variants_product_id_organization_id_fkey"
+      columns: ["product_id","organization_id"]
+isOneToOne: false
+      referencedRelation: "commerce_products"
+      referencedColumns: ["id","organization_id"]
+    }
+                  ]
+},"customer_activities": {
                   Row: {
                     "content": string,"created_at": string,"created_by": string,"customer_id": string,"id": string,"organization_id": string,"type": string
                   }
@@ -1114,7 +1490,29 @@ isOneToOne: false
     }
                   ]
                 }
-          }
+          
+"commerce_checkout_reservations": {
+                  Row: {
+                    "amount_cents": number,"created_at": string,"currency": string,"environment": string,"id": string,"operation_key": string,"order_id": string,"organization_id": string,"provider": string,"provider_account_ref": string,"provider_session_ref": string | null,"retry_until": string,"status": string,"storefront_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"created_at"?: string,"currency"?: string,"environment"?: string,"id"?: string,"operation_key"?: string,"order_id": string,"organization_id": string,"provider"?: string,"provider_account_ref": string,"provider_session_ref"?: string | null,"retry_until"?: string,"status"?: string,"storefront_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"created_at"?: string,"currency"?: string,"environment"?: string,"id"?: string,"operation_key"?: string,"order_id"?: string,"organization_id"?: string,"provider"?: string,"provider_account_ref"?: string,"provider_session_ref"?: string | null,"retry_until"?: string,"status"?: string,"storefront_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "commerce_checkout_order_fkey"
+      columns: ["order_id","organization_id","storefront_id","currency","amount_cents"]
+isOneToOne: false
+      referencedRelation: "commerce_orders"
+      referencedColumns: ["id","organization_id","storefront_id","currency","total_cents"]
+    }
+                  ]
+                };
+}
           Views: {
             [_ in never]: never
           }
@@ -1512,7 +1910,41 @@ isOneToOne: false
               "display_name": string,"email": string,"user_id": string
             }[]
                            }
-          }
+          
+"commerce_consume_checkout_attempt":
+{ Args: { "p_organization_id": string,"p_storefront_id": string }; Returns: boolean };
+"commerce_confirm_stripe_payment": {
+Args: {
+p_organization_id: string;
+p_order_id: string;
+p_operation_key: string;
+p_account_ref: string;
+p_session_ref: string;
+p_payment_ref: string;
+p_event_ref: string;
+p_payload_sha256: string;
+p_amount_cents: number;
+};
+Returns: Json;
+};
+"commerce_get_download_asset":
+{ Args: { "p_organization_id": string,"p_storefront_id": string,"p_order_id": string,"p_entitlement_id": string }; Returns: Json };
+"commerce_read_products":
+{ Args: { p_key_hash: string; p_slug: string | null; p_offset: number }; Returns: Json };
+"commerce_get_dashboard":
+{ Args: { "p_slug": string }; Returns: Json };
+"commerce_update_draft_price":
+{ Args: { "p_slug": string,"p_variant_id": string,"p_price_cents": number }; Returns: boolean };
+"commerce_claim_checkout":
+{ Args: { "p_organization_id": string,"p_provider_account_ref": string,"p_reservation_id": string,"p_storefront_id": string }; Returns: Json
+                           };
+"commerce_prepare_checkout":
+{ Args: { "p_customer_email": string,"p_idempotency_key": string,"p_organization_id": string,"p_provider_account_ref": string,"p_quantity": number,"p_storefront_id": string,"p_variant_id": string }; Returns: Json
+                           };
+"commerce_record_checkout_session":
+{ Args: { "p_operation_key": string,"p_organization_id": string,"p_provider_account_ref": string,"p_provider_session_ref": string,"p_reservation_id": string,"p_storefront_id": string }; Returns: Json
+                           };
+}
           Enums: {
             [_ in never]: never
           }
