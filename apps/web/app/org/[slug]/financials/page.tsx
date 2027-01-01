@@ -1,34 +1,59 @@
 import { redirect } from "next/navigation"
-import { fields, formStyle, panel, session } from "@/app/lib/commercial"
+import { ArrowDownLeft, ArrowUpRight, CalendarDays, Plus, TrendingUp } from "lucide-react"
+import { Panel, Submit } from "@/app/components/commercial/panel"
+import { fields, session } from "@/app/lib/commercial"
+import { dollars, shortDate } from "@/app/lib/money"
+import { ReportDetails, type Report } from "./report"
 
-type Row = { day: string; category: string; reference: string; kind: string; state: string; cents: string }
-const columns = ["revenue","pending","projected","refunds","suppliers","fees","expenses","gross","net"] as const
-type Month = Record<typeof columns[number],string> & { month: string }
-type Report = { rows: Row[]; months: Month[] }
+type Query = { start?: string; end?: string; year?: string; month?: string; failed?: string }
 
-function dollars(cents: string) {
-  const amount = BigInt(cents)
-  const magnitude = amount < BigInt(0) ? -amount : amount
-  return (amount < BigInt(0) ? "-$" : "$") + (magnitude / BigInt(100)).toLocaleString("en-US") + "." + String(magnitude % BigInt(100)).padStart(2,"0")
+function dates(query: Query, today: string) {
+  if (query.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(query.month)) {
+    const [year, month] = query.month.split("-").map(Number)
+    return { start: query.month + "-01", end: new Date(Date.UTC(year, month, 0)).toISOString().slice(0,10) }
+  }
+  const year = query.year && /^\d{4}$/.test(query.year) ? query.year : today.slice(0,4)
+  return { start: query.start ?? year + "-01-01", end: query.end ?? year + "-12-31" }
 }
 
-function csvCell(value: string) {
-  const safe = /^[\s\u0000-\u001f]*[=+@-]/.test(value) ? "'" + value : value
-  return '"' + safe.replaceAll('"','""') + '"'
+function DateFilters({ start, end }: { start: string; end: string }) {
+  return <div className="cx-between">
+    <div className="cx-actions">
+      <CalendarDays size={18} className="text-primary" />
+      <strong>{shortDate(start)} – {shortDate(end)}</strong>
+    </div>
+    <Panel title="Reporting period" secondary label="Change period">
+      <form className="cx-form">
+        <label>Month<input name="month" type="month" required defaultValue={start.slice(0,7)} /></label>
+        <button className="cx-button">View month</button>
+      </form>
+      <form className="cx-form">
+        <label>Year<input name="year" type="number" required min={1000} max={9999} defaultValue={start.slice(0,4)} /></label>
+        <button className="cx-button">View year</button>
+      </form>
+      <form className="cx-form">
+        <div className="cx-pair">
+          <label>From<input name="start" type="date" required defaultValue={start} /></label>
+          <label>Through<input name="end" type="date" required defaultValue={end} /></label>
+        </div>
+        <button className="cx-button">Apply custom range</button>
+      </form>
+    </Panel>
+  </div>
 }
 
 export default async function Financials({ params, searchParams }: {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ start?: string; end?: string; failed?: string }>
+  searchParams: Promise<Query>
 }) {
   const { slug } = await params
   const query = await searchParams
   const today = new Date().toISOString().slice(0,10)
-  const start = query.start ?? today.slice(0,4) + "-01-01"
-  const end = query.end ?? today.slice(0,4) + "-12-31"
+  const { start, end } = dates(query, today)
   const client = await session()
   const { data, error } = await client.rpc("financial_report", { p_slug: slug, p_start: start, p_end: end })
   const report = data as unknown as Report | null
+
   async function record(form: FormData) {
     "use server"
     const client = await session()
@@ -38,56 +63,54 @@ export default async function Financials({ params, searchParams }: {
     redirect("/org/" + slug + "/financials?" + range)
   }
 
-  const rows = report?.rows ?? []
-  const csv = ["Date,Reference,Category,Type,Status,USD cents", ...rows.map(row =>
-    [row.day,row.reference,row.category,row.kind,row.state,row.cents].map(csvCell).join(","))].join("\r\n")
-  return <main className="space-y-5">
-    <h1 className="text-3xl font-semibold">Financials</h1>
-    <p>Estimated operating results in USD. For internal planning only. Transfers and test payments are excluded.</p>
-    <form className={formStyle}>
-      <label>From<input className="block" type="date" required name="start" defaultValue={start} /></label>
-      <label>Through<input className="block" type="date" required name="end" defaultValue={end} /></label>
-      <button>Apply dates</button>
-      {rows.length > 0 && <a className="underline" download="financials.csv" href={"data:text/csv;charset=utf-8," + encodeURIComponent(csv)}>Export CSV</a>}
-    </form>
-    {error || !report ? <p role="alert">Check workspace access and select a date range of up to one year.</p> : <>
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        {columns.map(key => <div key={key} className={panel}>
-          <h2 className="capitalize">{key === "revenue" ? "Actual revenue" : key}</h2>
-          <p className="break-words text-xl font-semibold">{dollars(String(report.months.reduce((sum,m) => sum + BigInt(m[key]),BigInt(0))))}</p>
-        </div>)}
-      </section>
-      <section className={panel}>
-        <h2 className="font-semibold">Add record</h2>
-        {query.failed && <p role="alert">Check the amount, dates and unique reference. Only projected income can recur.</p>}
-        <form action={record} className={formStyle}>
-          <label>Date<input className="block" type="date" name="date" required defaultValue={today} /></label>
-          <label>Type<select className="block" name="kind">
-            {["income","commerce","expense","supplier","fee","refund","transfer"].map(k => <option key={k}>{k}</option>)}
-          </select></label>
-          <label>Status<select className="block" name="state"><option>actual</option><option>pending</option><option>projected</option></select></label>
-          <label>Category<input className="block" name="category" required maxLength={100} /></label>
-          <label>USD cents<input className="block" name="cents" type="number" min={1} max={9999999999} required /></label>
-          <label>Unique reference<input className="block" name="reference" required maxLength={160} /></label>
-          <label>Monthly projection through<input className="block" type="date" name="until" /></label>
-          <button>Record</button>
+  if (error || !report) return <section className="cx">
+    <h1>Financials</h1><p role="alert" className="cx-alert">Check workspace access and select a date range of up to one year.</p>
+    <a className="cx-link" href={"/org/" + slug + "/financials"}>Reset dates</a>
+  </section>
+
+  const total = (key: keyof Report["months"][number]) => report.months.reduce((sum,m) => sum + BigInt(m[key]),BigInt(0))
+  const expense = total("expenses") + total("fees") + total("suppliers")
+  const summaries = [
+    { title: "Estimated profit", value: total("net"), detail: "Gross profit " + dollars(total("gross")), icon: TrendingUp },
+    { title: "Actual expenses", value: expense, detail: "Includes suppliers and fees", icon: ArrowDownLeft },
+    { title: "Projected income", value: total("projected"), detail: "Excluded from profit", icon: CalendarDays },
+  ]
+  return <section className="cx">
+    <header className="cx-between">
+      <h1>Financials</h1>
+      <Panel label={<><Plus size={18} /> Add transaction</>} title="Add transaction">
+        <form action={record} className="cx-form">
+          <label>Amount (USD)<input name="amount" type="number" inputMode="decimal" min="0.01" max="99999999.99" step="0.01" required placeholder="0.00" /></label>
+          <label>Transaction date<input name="date" type="date" required defaultValue={today} /></label>
+          <div className="cx-pair">
+            <label>Type<select name="kind">
+              {["income","commerce","expense","supplier","fee","refund","transfer"].map(k => <option key={k}>{k}</option>)}
+            </select></label>
+            <label>Status<select name="state"><option>actual</option><option>pending</option><option>projected</option></select></label>
+          </div>
+          <label>Category<input name="category" required maxLength={100} placeholder="e.g. Rent" /></label>
+          <label>Unique reference<input name="reference" required maxLength={160} placeholder="Invoice or receipt number" /></label>
+          <label>Repeat monthly through<input name="until" type="date" /></label>
+          <p>Only projected income can repeat. Leave the end date blank for a single entry.</p>
+          <Submit value="record">Save transaction</Submit>
         </form>
-      </section>
-      <section className={panel}>
-        <h2 className="font-semibold">Monthly summary</h2>
-        <div className="overflow-x-auto"><table className="w-full text-right [&_td]:p-2 [&_th]:p-2">
-          <thead><tr><th>Month</th>{columns.map(k => <th key={k} className="capitalize">{k}</th>)}</tr></thead>
-          <tbody>{report.months.map(m => <tr key={m.month}><td>{m.month}</td>{columns.map(k => <td key={k}>{dollars(m[k])}</td>)}</tr>)}</tbody>
-        </table></div>
-      </section>
-      <section className={panel}>
-        <h2 className="font-semibold">Transactions</h2>
-        {!rows.length && <p>No transactions in this period.</p>}
-        {rows.map(r => <div key={r.day + r.reference} className="flex flex-wrap justify-between gap-2 border-t border-border pt-2">
-          <span className="break-all">{r.day} · {r.reference} · {r.category}</span>
-          <span>{r.kind} · {r.state} · {dollars(r.cents)}</span>
-        </div>)}
-      </section>
-    </>}
-  </main>
+      </Panel>
+    </header>
+    {query.failed && <p role="alert" className="cx-alert">Check the amount, dates and unique reference. Only projected income can recur.</p>}
+    <DateFilters start={start} end={end} />
+    <div className="cx-metrics">
+      <article className="cx-card cx-hero cx-stack">
+        <div className="cx-between"><h3>Actual revenue</h3><ArrowUpRight size={21} /></div>
+        <strong className="cx-value">{dollars(total("revenue"))}</strong>
+        <p>{dollars(total("pending"))} pending</p>
+      </article>
+      {summaries.map(({ title, value, detail, icon: Icon }) => <article key={title} className="cx-card cx-stack">
+        <div className="cx-between"><h3>{title}</h3><Icon size={20} className="text-primary" /></div>
+        <strong className="cx-value">{dollars(value)}</strong>
+        <p>{detail}</p>
+      </article>)}
+    </div>
+    <ReportDetails key={start + end} report={report} />
+    <p>Operating estimates in USD. Profit subtracts refunds, supplier costs, fees and expenses. Transfers and test payments are excluded.</p>
+  </section>
 }

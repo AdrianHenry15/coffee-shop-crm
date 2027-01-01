@@ -2,7 +2,13 @@ import { createHash, randomUUID } from "node:crypto"
 import { manualExtraction } from "@/app/lib/receipt-extraction"
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { fields, formStyle, panel, session, usd } from "@/app/lib/commercial"
+import { Camera, ChevronRight, Coffee, Gift, Plus, ReceiptText, Sparkles, UserRound, Wallet } from "lucide-react"
+import { Panel, Submit } from "@/app/components/commercial/panel"
+import { Empty, Status } from "@/app/components/commercial/pieces"
+import { ThemeSwitcher } from "@/app/components/crm/theme-switcher"
+import { fields, session } from "@/app/lib/commercial"
+import { dollars, shortDate } from "@/app/lib/money"
+import { ReceiptImage, Referral } from "./controls"
 
 type Receipt = { id: string; merchant: string; purchased: string; cents: number }
 type Portal = {
@@ -20,17 +26,20 @@ async function save(form: FormData) {
   "use server"
   const client = await session()
   const values = fields(form)
+  const views: Record<string,string> = { profile: "profile", receipt: "receipts", correct: "receipts", redeem: "offers" }
+  const view = views[values.operation] ?? "wallet"
+  const destination = "/perks?view=" + view
   let path: string | undefined
   const bucket = client.storage.from("consumer-receipts")
   if (values.operation === "receipt") {
     const { data } = await client.auth.getUser()
     const file = form.get("image")
-    if (!data.user || !(file instanceof File) || file.size > 4194304 || !file.size) redirect("/perks?failed=1")
+    if (!data.user || !(file instanceof File) || file.size > 4194304 || !file.size) redirect(destination + "&failed=1")
     const bytes = Buffer.from(await file.arrayBuffer())
     const valid = (file.type === "image/png" && bytes.subarray(0,8).toString("hex") === "89504e470d0a1a0a")
       || (file.type === "image/jpeg" && bytes.subarray(0,3).toString("hex") === "ffd8ff")
       || (file.type === "image/webp" && bytes.toString("ascii",0,4) === "RIFF" && bytes.toString("ascii",8,12) === "WEBP")
-    if (!valid) redirect("/perks?failed=1")
+    if (!valid) redirect(destination + "&failed=1")
     const extracted = await manualExtraction(bytes, file.type)
     values.merchant ||= extracted.merchant ?? ""
     values.date ||= extracted.date ?? ""
@@ -39,21 +48,21 @@ async function save(form: FormData) {
     values.digest = createHash("sha256").update(bytes).digest("hex")
     path = data.user.id + "/" + values.id
     const { error } = await bucket.upload(path, bytes, { contentType: file.type })
-    if (error) redirect("/perks?failed=1")
+    if (error) redirect(destination + "&failed=1")
   }
   const { error } = await client.rpc("consumer_portal", { p_action: values.operation, p_data: values })
   if (error && path && error.code) await bucket.remove([path])
-  redirect(error ? "/perks?failed=1" : "/perks")
+  redirect(destination + (error ? "&failed=1" : ""))
 }
 
 function ReceiptForm({ receipt }: { receipt?: Receipt }) {
-  return <form action={save} className={formStyle}>
-    {receipt ? <input type="hidden" name="id" value={receipt.id} /> :
-      <label>Receipt image<input className="block" name="image" type="file" required accept="image/jpeg,image/png,image/webp" /></label>}
+  return <form action={save} className="cx-form">
+    {receipt ? <input type="hidden" name="id" value={receipt.id} /> : <ReceiptImage />}
     <label>Merchant<input className="block" name="merchant" required defaultValue={receipt?.merchant} /></label>
     <label>Date<input className="block" type="date" name="date" required defaultValue={receipt?.purchased} /></label>
-    <label>Amount in cents<input className="block" type="number" name="cents" min={1} required defaultValue={receipt?.cents} /></label>
-    <button name="operation" value={receipt ? "correct" : "receipt"}>{receipt ? "Save correction" : "Save receipt"}</button>
+    <label>Amount (USD)<input type="number" name="amount" inputMode="decimal" step=".01" min=".01" max="999999.99" required defaultValue={receipt ? (receipt.cents / 100).toFixed(2) : ""} /></label>
+    <p>Enter the details from your receipt. Uploads do not earn points.</p>
+    <Submit value={receipt ? "correct" : "receipt"}>{receipt ? "Save correction" : "Save receipt"}</Submit>
   </form>
 }
 
@@ -68,59 +77,177 @@ async function Downloads({ order }: { order: string }) {
   })
 }
 
-export default async function Perks({ searchParams }: { searchParams: Promise<{ failed?: string }> }) {
+type Merchant = Portal["programs"][number]
+const navigation = [
+  { key: "wallet", label: "Wallet", icon: Wallet },
+  { key: "offers", label: "Offers", icon: Gift },
+  { key: "receipts", label: "Receipts", icon: ReceiptText },
+  { key: "profile", label: "Profile", icon: UserRound },
+]
+
+function Join({ merchant, referral }: { merchant?: string; referral?: string }) {
+  return <Panel label={<><Plus size={17} /> Join a business</>} title="Join a rewards program">
+    <p>Enter the merchant slug shared by the business or a friend.</p>
+    <form action={save} className="cx-form">
+      <label>Merchant slug<input required name="slug" defaultValue={merchant} /></label>
+      <label>Referral code (optional)<input name="referral" defaultValue={referral} /></label>
+      <label><input type="checkbox" required name="consent" /> I agree to match my confirmed purchases at this business using my verified email.</label>
+      <Submit value="join">Join program</Submit>
+    </form>
+  </Panel>
+}
+
+function MerchantCard({ merchant }: { merchant: Merchant }) {
+  return <article className="cx-hero cx-card cx-wallet-card cx-stack">
+    <div className="cx-between"><h2>{merchant.name}</h2><Sparkles size={21} /></div>
+    <div><strong className="cx-value large">{merchant.balance.toLocaleString("en-US")}</strong> <span>points</span></div>
+    <div className="cx-between">
+      <p>{merchant.offers.length} {merchant.offers.length === 1 ? "offer" : "offers"}</p>
+      <Panel secondary label={<>View details <ChevronRight size={17} /></>} title={merchant.name}>
+        <Referral slug={merchant.slug} code={merchant.code} />
+        <h3>Confirmed test purchases</h3>
+        {!merchant.orders.length && <p>No confirmed purchases yet.</p>}
+        {merchant.orders.map(order => <form key={order.id} action={save} className="cx-form cx-row">
+          <input type="hidden" name="slug" value={merchant.slug} /><input type="hidden" name="id" value={order.id} />
+          <div className="cx-between"><span>{shortDate(order.date)}</span><strong>{dollars(order.total)}</strong></div>
+          <Downloads order={order.id} />
+          {order.claimed ? <Status value="Points claimed" /> : <Submit value="earn">Claim points</Submit>}
+        </form>)}
+        <h3>Points & redemptions</h3>
+        {!merchant.history.length && <p>Your points and redeemed offers will appear here.</p>}
+        {merchant.history.map((entry,index) => <div key={index} className="cx-row cx-between">
+          <div><strong>{entry.title}</strong><p>{shortDate(entry.date)}</p>
+            {entry.expires && <p>Expires {shortDate(entry.expires)}</p>}
+          </div>
+          <span>{entry.points > 0 && "+"}{entry.points} points</span>
+        </div>)}
+        <form action={save} className="cx-form">
+          <input type="hidden" name="slug" value={merchant.slug} />
+          <p>Withdrawing consent ends purchase matching and hides this program from your wallet.</p>
+          <Submit value="leave">Withdraw consent</Submit>
+        </form>
+      </Panel>
+    </div>
+  </article>
+}
+
+function Offers({ programs }: { programs: Merchant[] }) {
+  const available = programs.flatMap(merchant => merchant.offers.map(offer => ({ merchant, offer })))
+  return <>
+    <h1>Available offers</h1>
+    {!available.length ? <div className="cx-card"><Empty icon={Gift} title="No offers right now">
+      <p>{programs.length ? "New offers from your businesses will appear here." : "Join a business to see its perks and rewards."}</p>
+    </Empty></div> : <div className="cx-grid">
+      {available.map(({ merchant, offer }) => {
+        const needsPurchase = offer.purchase_required && !merchant.orders.length
+        const missing = offer.cost - merchant.balance
+        return <form action={save} key={offer.id} className="cx-tile cx-stack">
+          <input type="hidden" name="slug" value={merchant.slug} /><input type="hidden" name="id" value={offer.id} />
+          <div className="cx-between"><span className="cx-symbol"><Gift size={20} /></span>
+            {offer.cost ? <strong>{offer.cost} points</strong> : <Status value="Free" />}
+          </div>
+          <div><p>{merchant.name}</p><h3>{offer.title}</h3></div>
+          <p>Through {shortDate(offer.ends)}{offer.purchase_required && " · Purchase required"}</p>
+          {needsPurchase ? <p>Requires a confirmed purchase</p> : missing > 0 ? <p>{missing} more points needed</p> : <Submit value="redeem">Redeem offer</Submit>}
+        </form>
+      })}
+    </div>}
+    <section className="cx-card cx-stack">
+      <h2>Redemption history</h2>
+      {programs.flatMap(merchant => merchant.history.filter(entry => entry.points <= 0)
+        .map(entry => ({...entry, merchant: merchant.name}))).sort((a,b) => b.date.localeCompare(a.date))
+        .map((entry,index) => <article key={index} className="cx-row cx-between">
+          <div><h3>{entry.title}</h3><p>{entry.merchant} · {shortDate(entry.date)}</p></div>
+          <strong>{entry.points ? -entry.points + " points" : "Free perk"}</strong>
+        </article>)}
+      {!programs.some(p => p.history.some(h => h.points <= 0)) && <p>No redemptions yet.</p>}
+    </section>
+  </>
+}
+
+function Receipts({ receipts }: { receipts: Receipt[] }) {
+  const month = new Date().toISOString().slice(0,7)
+  const total = (items: Receipt[]) => items.reduce((sum, item) => sum + BigInt(item.cents), BigInt(0))
+  return <>
+    <header className="cx-between"><h1>Receipts</h1>
+      <Panel title="Add receipt" label={<><Camera size={18} /> Add receipt</>}><ReceiptForm /></Panel>
+    </header>
+    <div className="cx-card cx-hero cx-pair">
+      <div><p>This month</p><strong className="cx-value">{dollars(total(receipts.filter(r => r.purchased.startsWith(month))))}</strong></div>
+      <div><p>All receipts</p><strong className="cx-value">{dollars(total(receipts))}</strong></div>
+    </div>
+    <section className="cx-card cx-stack">
+      <h2>Receipt history</h2>
+      {!receipts.length && <Empty icon={ReceiptText} title="Save your first receipt">
+        <p>Take a photo or choose an image, then confirm the purchase details. Receipts do not earn points.</p>
+      </Empty>}
+      {receipts.map(r => <article key={r.id} className="cx-row cx-between">
+        <div><h3>{r.merchant}</h3><p>{shortDate(r.purchased)}</p></div>
+        <div className="cx-actions">
+          <strong>{dollars(r.cents)}</strong>
+          <Panel title="Receipt details" label="View" secondary>
+            <a className="cx-link" href={"/perks/receipt/" + r.id}>View image</a>
+            <ReceiptForm receipt={r} />
+          </Panel>
+        </div>
+      </article>)}
+    </section>
+  </>
+}
+
+export default async function Perks({ searchParams }: {
+  searchParams: Promise<{ failed?: string; view?: string; merchant?: string; referral?: string }>
+}) {
   const client = await session()
   const { data, error } = await client.rpc("consumer_portal", { p_action: "read", p_data: {} })
-  if (error || !data) return <p>Unable to load your perks.</p>
+  if (error || !data) return <p role="alert">Unable to load your perks.</p>
   const portal = data as unknown as Portal
-  return <main className="mx-auto max-w-5xl space-y-5 p-5">
-    <Link href="/dashboard">Coffeeshop</Link>
-    <h1 className="text-3xl font-semibold">My perks</h1>
-    {(await searchParams).failed && <p role="alert">Unable to save. Check eligibility, duplicate receipts and the details you entered.</p>}
-    <form action={save} className={formStyle}>
-      <label>Display name<input className="block" required name="name" defaultValue={portal.name ?? ""} /></label>
-      <button name="operation" value="profile">Save profile</button>
-    </form>
-    <form action={save} className={formStyle}>
-      <label>Merchant slug<input className="block" required name="slug" /></label>
-      <label>Referral code<input className="block" name="referral" /></label>
-      <label><input type="checkbox" required name="consent" /> Allow matching my confirmed purchases by verified email for this merchant.</label>
-      <button name="operation" value="join">Join program</button>
-    </form>
-    {portal.programs.map(p => <section key={p.slug} className={panel}>
-      <h2 className="text-xl font-semibold">{p.name} · {p.balance} points</h2>
-      <p className="break-all">Referral code {p.code}</p>
-      <form action={save} className={formStyle}>
-        <input type="hidden" name="slug" value={p.slug} />
-        <button name="operation" value="leave">Withdraw consent</button>
-      </form>
-      <h3 className="font-semibold">Available offers</h3>
-      {!p.offers.length && <p>No offers available.</p>}
-      {p.offers.map(o => <form key={o.id} action={save} className={formStyle}>
-        <input type="hidden" name="slug" value={p.slug} /><input type="hidden" name="id" value={o.id} />
-        <span>{o.title} · {o.cost} points · Until {o.ends} {o.purchase_required && "· Purchase required"}</span>
-        <button name="operation" value="redeem" disabled={o.cost > p.balance || (o.purchase_required && !p.orders.length)}>Redeem</button>
-      </form>)}
-      <h3 className="font-semibold">Confirmed test purchases</h3>
-      {!p.orders.length && <p>No purchases yet.</p>}
-      {p.orders.map(o => <form key={o.id} action={save} className={formStyle}>
-        <input type="hidden" name="slug" value={p.slug} /><input type="hidden" name="id" value={o.id} />
-        <span>{o.date.slice(0,10)} · {usd(o.total)}</span>
-        <Downloads order={o.id} />
-        {o.claimed ? "Points claimed" : <button name="operation" value="earn">Claim points</button>}
-      </form>)}
-      <h3 className="font-semibold">Points and redemptions</h3>
-      {p.history.map((h,i) => <p key={i}>{h.date.slice(0,10)} · {h.title} · {h.points} points {h.expires && "· Expires " + h.expires.slice(0,10)}</p>)}
-    </section>)}
-    <section className={panel}>
-      <h2 className="font-semibold">Receipt history</h2>
-      <p>Enter the details from your image. Receipts do not earn points.</p>
-      <ReceiptForm />
-      {portal.receipts.map(r => <details key={r.id}>
-        <summary>{r.merchant} · {r.purchased} · {usd(r.cents)}</summary>
-        <a className="underline" href={"/perks/receipt/" + r.id}>View image</a>
-        <ReceiptForm receipt={r} />
-      </details>)}
-    </section>
+  const query = await searchParams
+  const view = navigation.find(item => item.key === query.view)?.key ?? "wallet"
+  const join = <Join merchant={query.merchant} referral={query.referral} />
+  return <main className="cx cx-perks">
+    <header className="cx-between">
+      <Link href="/dashboard" className="cx-wordmark"><Coffee size={25} />Coffeeshop</Link>
+      <nav aria-label="My perks" className="cx-tabs">
+        {navigation.map(({ key, label, icon: Icon }) => <Link key={key} href={"/perks?view=" + key}
+          aria-current={view === key ? "page" : undefined}><Icon size={20} />{label}</Link>)}
+      </nav>
+    </header>
+    {query.failed && <p role="alert" className="cx-alert">Unable to save. Check your eligibility, the details entered and whether this receipt already exists.</p>}
+    {view === "wallet" && <>
+      <div className="cx-between"><h1>My perks</h1>{portal.programs.length > 0 && !query.merchant && join}</div>
+      {query.merchant && portal.programs.length > 0 && <div className="cx-card cx-between"><p>Invitation from {query.merchant}</p>{join}</div>}
+      {portal.programs.length > 0 ? <div className="cx-grid cx-wallet">
+        {portal.programs.map(p => <MerchantCard key={p.slug} merchant={p} />)}
+      </div> : <section className="cx-card cx-hero cx-welcome">
+        <span className="cx-symbol"><Wallet size={24} /></span>
+        <h2>{query.merchant ? "Join " + query.merchant : "Your rewards wallet"}</h2>
+        <p>Join a participating business to see your balance, discover its offers and claim points for eligible purchases.</p>
+        {join}
+      </section>}
+      <div className="cx-pair cx-wallet-links">
+        <Link className="cx-tile cx-between" href="/perks?view=offers">
+          <span className="cx-symbol"><Gift size={22} /></span>
+          <div><h3>Offers</h3><p>{portal.programs.reduce((sum,p) => sum + p.offers.length,0)} available</p></div><ChevronRight size={18} />
+        </Link>
+        <Link className="cx-tile cx-between" href="/perks?view=receipts">
+          <span className="cx-symbol"><ReceiptText size={22} /></span>
+          <div><h3>Receipts</h3><p>{portal.receipts.length} saved</p></div><ChevronRight size={18} />
+        </Link>
+      </div>
+    </>}
+    {view === "offers" && <Offers programs={portal.programs} />}
+    {view === "receipts" && <Receipts receipts={portal.receipts} />}
+    {view === "profile" && <>
+      <h1>Profile</h1>
+      <section className="cx-card cx-stack">
+        <form action={save} className="cx-form">
+          <label>Display name<input required name="name" maxLength={100} defaultValue={portal.name ?? ""} /></label>
+          <Submit value="profile">Save profile</Submit>
+        </form>
+        <div className="cx-appearance"><ThemeSwitcher /></div>
+        <Link href="/account" className="cx-link">Account settings</Link>
+      </section>
+    </>}
   </main>
 }

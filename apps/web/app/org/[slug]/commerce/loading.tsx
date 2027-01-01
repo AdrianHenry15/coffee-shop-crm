@@ -1,3 +1,5 @@
-export default function Loading() {
-  return <p role="status">Loading commerce…</p>
+import { Loading } from "@/app/components/commercial/pieces"
+
+export default function CommerceLoading() {
+  return <Loading name="commerce" />
 }

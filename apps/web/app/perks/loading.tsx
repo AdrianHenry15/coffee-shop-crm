@@ -1,3 +1,5 @@
-export default function Loading() {
-  return <p className="p-6" role="status">Loading perks and receipts…</p>
+import { Loading } from "@/app/components/commercial/pieces"
+
+export default function PerksLoading() {
+  return <Loading name="perks" />
 }
