@@ -319,6 +319,45 @@ SELECT is(
 
 RESET ROLE;
 
+-- Website credentials are narrower than ordinary Catalog connections.
+INSERT INTO public.catalog_website_connections (organization_id, name, api_key_hash, enabled)
+VALUES (current_setting('test.commerce_org_a')::uuid, 'Test site', repeat('a',64), true);
+
+INSERT INTO private.commerce_website_scopes (connection_id, organization_id, storefront_id, brand, key_hash)
+SELECT id, organization_id, current_setting('test.commerce_store_a')::uuid, 'Test brand', repeat('b',64)
+FROM public.catalog_website_connections WHERE api_key_hash = repeat('a',64);
+
+UPDATE public.commerce_storefronts SET status = 'active'
+WHERE id = current_setting('test.commerce_store_a')::uuid;
+UPDATE public.commerce_variants
+SET attributes = '{"brand":"Test brand","supplierSku":"private","cost":123}', status = 'active', availability = 'available'
+WHERE id = current_setting('test.commerce_variant')::uuid;
+
+SELECT is(public.commerce_read_products(repeat('a',64), NULL, 0), NULL::jsonb,
+    'A Catalog key cannot access the merchandise feed');
+SELECT is(public.commerce_read_products(repeat('b',64), NULL, 0)->'products', '[]'::jsonb,
+    'Draft products are hidden');
+UPDATE public.commerce_products SET status = 'active' WHERE id = current_setting('test.commerce_product')::uuid;
+SELECT is(public.commerce_read_products(repeat('b',64), NULL, 0)->'products', '[]'::jsonb,
+    'Unpublished Catalog items are hidden');
+UPDATE public.catalog_items SET status = 'published' WHERE id = current_setting('test.commerce_item')::uuid;
+SELECT is(public.commerce_read_products(repeat('b',64), 'synthetic-drum-kit', 0)
+    #> '{products,0,variants,0}', '{"name":"Digital Download","priceCents":2400,"mockup":null}'::jsonb,
+    'Only public variant information is returned');
+SELECT is(public.commerce_read_products(repeat('b',64), 'other-product', 0)->'products', '[]'::jsonb,
+    'Unknown slugs cannot reveal other products');
+UPDATE private.commerce_website_scopes SET brand = 'Another brand' WHERE key_hash = repeat('b',64);
+SELECT is(public.commerce_read_products(repeat('b',64), NULL, 0)->'products', '[]'::jsonb,
+    'Another collection cannot read this product');
+UPDATE private.commerce_website_scopes SET organization_id = current_setting('test.commerce_org_b')::uuid,
+    storefront_id = current_setting('test.commerce_store_b')::uuid WHERE key_hash = repeat('b',64);
+SELECT is(public.commerce_read_products(repeat('b',64), NULL, 0), NULL::jsonb,
+    'Mismatched connection and storefront organizations are denied');
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($$ SELECT public.commerce_read_products(repeat('b',64), NULL, 0) $$,
+    '42501', NULL, 'Clients cannot invoke the feed RPC directly');
+RESET ROLE;
+
 SELECT * FROM finish();
 
 ROLLBACK;

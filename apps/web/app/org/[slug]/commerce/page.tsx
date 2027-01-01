@@ -1,3 +1,4 @@
+import { safeImage } from "@/app/lib/commerce/mockup"
 import { ProductCarousel } from "@/app/components/crm/product-carousel"
 import Link from "next/link"
 import { revalidatePath } from "next/cache"
@@ -39,30 +40,6 @@ const money = (cents: number) =>
     style: "currency",
     currency: "USD",
   }).format(cents / 100)
-
-function safeImage(value: unknown) {
-  if (typeof value !== "string") return undefined
-
-  try {
-    const url = new URL(value)
-
-    if (
-      url.protocol === "https:" &&
-      !url.username &&
-      !url.password &&
-      (
-        url.hostname === "printify.com" ||
-        url.hostname.endsWith(".printify.com")
-      )
-    ) {
-      return url.href
-    }
-  } catch {
-    return undefined
-  }
-
-  return undefined
-}
 
 export default async function CommercePage({
   params,

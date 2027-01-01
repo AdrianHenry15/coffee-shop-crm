@@ -428,10 +428,22 @@ SELECT is(
     (
         SELECT count(*)
         FROM storage.buckets
-        WHERE id = 'commerce-assets'
+        WHERE id = 'commerce-assets' AND NOT public AND file_size_limit = 52428800
     ),
-    0::bigint,
-    'Commerce storage bucket has not been provisioned'
+    1::bigint,
+    'Commerce assets use a private bucket with a 50 MiB limit'
+);
+
+SELECT ok(
+    EXISTS (
+        SELECT 1 FROM pg_policies
+        WHERE schemaname = 'storage' AND tablename = 'objects'
+          AND policyname = 'commerce_assets_no_client_access'
+          AND permissive = 'RESTRICTIVE' AND cmd = 'ALL'
+          AND roles @> ARRAY['anon','authenticated']::name[]
+          AND qual LIKE '%commerce-assets%' AND with_check LIKE '%commerce-assets%'
+    ),
+    'The private bucket excludes anonymous and authenticated client access'
 );
 
 -- Runtime access restrictions.

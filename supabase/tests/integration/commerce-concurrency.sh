@@ -84,7 +84,7 @@ echo "Harness preflight: PASS"
 
 # Initialize committed synthetic fixtures.
 
-FIXTURE="supabase/tests/integration/commerce-concurrency-fixture.sql"
+FIXTURE="supabase/tests/integration/commerce-concurrency-fixture.sql.in"
 
 docker exec -i "$CONTAINER" \
   psql -X -qAt -U postgres -d "$DATABASE" \
