@@ -11,7 +11,7 @@ type FirstRunTourProps = {
 
 const steps = [
   {
-    title: "Welcome to CoffeeShop",
+    title: "Welcome to Coffeeshop",
     description:
       "Start with one customer and follow their work from the first inquiry through an estimate and a completed job.",
   },
@@ -90,7 +90,7 @@ export function FirstRunTour({ slug, startOpen }: FirstRunTourProps) {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="font-mono text-xs uppercase tracking-widest text-primary">
-                  CoffeeShopCRM tour · {stepIndex + 1} of {steps.length}
+                  Coffeeshop tour · {stepIndex + 1} of {steps.length}
                 </p>
 
                 <h2

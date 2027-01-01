@@ -27,7 +27,7 @@ export default async function LoginPage({
       <div className="w-full max-w-md space-y-6 rounded-xl border border-border bg-surface p-6 sm:p-8">
         <header className="space-y-2">
           <p className="font-mono text-xs font-medium uppercase tracking-widest text-primary">
-            CoffeeShopCRM
+            Coffeeshop
           </p>
 
           <h1 className="font-mono text-3xl font-semibold text-foreground">
@@ -55,7 +55,7 @@ export default async function LoginPage({
         <AuthForm mode="login" />
 
         <p className="text-center text-sm text-muted">
-          New to CoffeeShopCRM?{" "}
+          New to Coffeeshop?{" "}
           <Link
             href="/signup"
             className="font-medium text-primary hover:underline">

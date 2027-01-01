@@ -16,7 +16,7 @@ export function LegalPage({ title, sections }: Props) {
           <Link
             href="/"
             className="text-sm font-medium text-primary hover:underline">
-            ← CoffeeShopCRM
+            ← Coffeeshop
           </Link>
 
           <h1 className="font-mono text-3xl font-semibold">{title}</h1>
@@ -24,7 +24,7 @@ export function LegalPage({ title, sections }: Props) {
           <p className="text-sm text-muted">Version: November 3, 2026</p>
 
           <p className="text-sm leading-relaxed text-muted">
-            CoffeeShopCRM is operated by Third Generation Studios. Questions?{" "}
+            Coffeeshop is operated by Third Generation Studios. Questions?{" "}
             <a
               href="mailto:ahenry@thirdgenerationstudios.com"
               className="text-primary hover:underline">

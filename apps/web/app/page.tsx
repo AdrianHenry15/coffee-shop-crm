@@ -16,9 +16,9 @@ import { createClient } from "@/app/lib/supabase/server"
 import { MarketingProductPreview } from "@/app/components/crm/marketing-product-preview"
 
 export const metadata: Metadata = {
-  title: "CoffeeShopCRM | From first inquiry to finished job.",
+  title: "Coffeeshop | From first inquiry to finished job.",
   description:
-    "Capture leads, send customer estimates, and organize jobs, employees, and schedules in one workspace. Start free with CoffeeShopCRM.",
+    "Capture leads, send customer estimates, and organize jobs, employees, and schedules in one workspace. Start free with Coffeeshop.",
 }
 const features = [
   {
@@ -91,7 +91,7 @@ const plans = [
     name: "Free",
     price: "$0",
     description:
-      "A place to start organizing your business and get familiar with CoffeeShop.",
+      "A place to start organizing your business and get familiar with Coffeeshop.",
     audience: "Start with the essentials.",
     highlight: false,
   },
@@ -115,14 +115,14 @@ const plans = [
 
 const questions = [
   {
-    question: "What is CoffeeShopCRM?",
+    question: "What is Coffeeshop?",
     answer:
       "It’s a workspace for organizing the people and work behind your business: leads, customers, estimates, jobs, schedules, and employees.",
   },
   {
     question: "Who is it for?",
     answer:
-      "CoffeeShop is designed for small businesses that manage customer work, including independent service providers and growing service teams.",
+      "Coffeeshop is designed for small businesses that manage customer work, including independent service providers and growing service teams.",
   },
   {
     question: "Does every employee need an account?",
@@ -158,7 +158,7 @@ export default async function Home() {
         <p className="text-sm text-foreground">
           <span className="font-semibold text-primary">Early access</span>
           {" — "}
-          CoffeeShop is still growing. Start free and help shape what comes
+          Coffeeshop is still growing. Start free and help shape what comes
           next.
         </p>
       </div>
@@ -178,7 +178,7 @@ export default async function Home() {
             />
 
             <span className="font-mono text-base font-bold tracking-tight sm:text-xl">
-              CoffeeShop<span className="text-primary">CRM</span>
+              Coffeeshop
             </span>
           </Link>
 
@@ -233,7 +233,7 @@ export default async function Home() {
 
               <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-muted sm:text-lg">
                 Capture leads, send estimates, and keep customer work moving.
-                CoffeeShop brings your customers, team, and schedule into one
+                Coffeeshop brings your customers, team, and schedule into one
                 organized workspace.
               </p>
 
@@ -500,7 +500,7 @@ export default async function Home() {
 
       <footer className="border-t border-border px-6 py-8">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 text-sm text-muted md:flex-row md:items-center">
-          <span>© {new Date().getFullYear()} CoffeeShopCRM</span>
+          <span>© {new Date().getFullYear()} Coffeeshop</span>
 
           <nav aria-label="Legal" className="flex items-center gap-5">
             <Link

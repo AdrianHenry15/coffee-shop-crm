@@ -622,7 +622,7 @@ export function WorkspaceWalkthrough({
       <div className="flex items-start justify-between gap-4 border-b border-border p-6">
         <div>
           <p className="font-mono text-xs uppercase tracking-widest text-primary">
-            CoffeeShopCRM help
+            Coffeeshop help
           </p>
 
           <h2

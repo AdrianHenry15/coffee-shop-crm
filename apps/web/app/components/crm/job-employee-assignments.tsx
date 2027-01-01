@@ -74,7 +74,7 @@ export function JobEmployeeAssignments({
         </h2>
 
         <p className="text-sm text-muted">
-          Assign staff to this job. Employees do not need a CoffeeShop account.
+          Assign staff to this job. Employees do not need a Coffeeshop account.
         </p>
       </div>
 

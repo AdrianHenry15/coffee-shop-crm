@@ -1,6 +1,6 @@
 # Managed CRM Partner access
 
-Managed CRM Partner access allows Third Generation Studios (TGS) to cover a workspace’s CoffeeShopCRM access through a separate service agreement. The agreement, price, invoicing, and payment remain with TGS. Every workspace still has its normal CRM billing row. Platform operators grant CRM access to a workspace for a fixed term or on an ongoing basis. Existing workspace roles, legal acceptance, and tenant policies continue to govern who can use its data and features.
+Managed CRM Partner access allows Third Generation Studios (TGS) to cover a workspace’s Coffeeshop access through a separate service agreement. The agreement, price, invoicing, and payment remain with TGS. Every workspace still has its normal CRM billing row. Platform operators grant CRM access to a workspace for a fixed term or on an ongoing basis. Existing workspace roles, legal acceptance, and tenant policies continue to govern who can use its data and features.
 
 ## Architecture
 

@@ -147,7 +147,7 @@ export function MarketingProductPreview() {
             <Coffee aria-hidden="true" className="h-4 w-4 text-primary" />
 
             <span className="font-mono text-xs font-semibold">
-              CoffeeShop workspace
+              Coffeeshop workspace
             </span>
           </div>
 
@@ -166,7 +166,7 @@ export function MarketingProductPreview() {
               </div>
 
               <div>
-                <p className="font-mono text-sm font-semibold">CoffeeShop</p>
+                <p className="font-mono text-sm font-semibold">Coffeeshop</p>
                 <p className="mt-0.5 text-[10px] text-white/60">
                   Sample workspace
                 </p>

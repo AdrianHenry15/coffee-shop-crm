@@ -1,3 +1,4 @@
+import { StoreManager } from "./store-manager"
 import { safeImage } from "@/app/lib/commerce/mockup"
 import { ProductCarousel } from "@/app/components/crm/product-carousel"
 import Link from "next/link"
@@ -43,7 +44,9 @@ const money = (cents: number) =>
 
 export default async function CommercePage({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<{ failed?: string }>
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
@@ -132,6 +135,8 @@ export default async function CommercePage({
           Open catalog
         </Link>
       </header>
+      {(await searchParams).failed && <p role="alert">Change rejected. Check the storefront, variant details and publication requirements.</p>}
+      <StoreManager slug={slug} products={dashboard.products} />
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {metrics.map(([name, value]) => (

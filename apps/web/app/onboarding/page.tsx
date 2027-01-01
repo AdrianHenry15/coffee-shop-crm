@@ -49,7 +49,7 @@ export default async function OnboardingPage() {
         <WorkspaceInvitations invitations={invitations ?? []} />
         <header className="space-y-2">
           <p className="font-mono text-xs font-medium uppercase tracking-widest text-primary">
-            CoffeeShopCRM / Business setup
+            Coffeeshop / Business setup
           </p>
 
           <h1 className="font-mono text-3xl font-semibold text-foreground">
@@ -80,6 +80,7 @@ export default async function OnboardingPage() {
             Your account
           </Link>
 
+          <a href="/perks" className="text-sm underline">Continue to my perks</a>
           <form action={logout}>
             <button
               type="submit"

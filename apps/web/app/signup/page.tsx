@@ -19,7 +19,7 @@ export default async function SignupPage() {
       <div className="w-full max-w-lg space-y-6 rounded-xl border border-border bg-surface p-6 sm:p-8">
         <header className="space-y-2">
           <p className="font-mono text-xs font-medium uppercase tracking-widest text-primary">
-            CoffeeShopCRM
+            Coffeeshop
           </p>
 
           <h1 className="font-mono text-3xl font-semibold text-foreground">
@@ -27,7 +27,7 @@ export default async function SignupPage() {
           </h1>
 
           <p className="text-sm leading-relaxed text-muted">
-            Join CoffeeShopCRM early access. Start with your personal details,
+            Join Coffeeshop early access. Start with your personal details,
             then create your business workspace or accept a team invitation.
           </p>
 

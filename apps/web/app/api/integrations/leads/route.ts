@@ -171,7 +171,7 @@ export async function POST(request: Request) {
   }
 
   // The website receives its own submission key.
-  // Supabase service credentials remain inside CoffeeShopCRM.
+  // Supabase service credentials remain inside Coffeeshop.
   const apiKeyHash = createHash("sha256").update(match[1]).digest("hex")
 
   try {
