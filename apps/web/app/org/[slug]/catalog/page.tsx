@@ -1,3 +1,5 @@
+import { ProductCarousel } from "@/app/components/crm/product-carousel"
+import { Package } from "lucide-react"
 import Link from "next/link"
 import { getCatalogAccess } from "@/app/lib/catalog/access"
 
@@ -11,12 +13,27 @@ export default async function CatalogPage({
 
   const { data: items, error } = await supabase
     .from("catalog_items")
-    .select("id, name, slug, status")
+    .select("id, name, slug, status, price_mode, price_cents, currency, catalog_item_images(object_path, position, working_draft_id)")
     .eq("organization_id", organization.id)
     .order("created_at", { ascending: false })
 
   if (error) {
     throw new Error("Unable to load the catalog.")
+  }
+
+  const covers = new Map<string, string>()
+  for (const item of items ?? []) {
+    const cover = item.catalog_item_images
+      .filter(image => !image.working_draft_id)
+      .sort((a,b) => a.position - b.position)[0]?.object_path
+    if (cover) covers.set(item.id, cover)
+  }
+  const previews = new Map<string, string>()
+  if (covers.size) {
+    const { data } = await supabase.storage.from("catalog-images").createSignedUrls([...covers.values()], 3600)
+    for (const image of data ?? []) {
+      if (image.path && image.signedUrl && !image.error) previews.set(image.path, image.signedUrl)
+    }
   }
 
   return (
@@ -84,40 +101,34 @@ export default async function CatalogPage({
           </Link>
         </section>
       ) : (
-        <section
-          data-tour="catalog-list"
-          className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
-          {items.map((item) => (
-            <div
-              key={item.id}
-              className="flex flex-wrap items-center justify-between gap-3 p-5">
-              <div>
-                <h2 className="font-medium text-foreground">
-                  <Link
-                    href={`/org/${slug}/catalog/${item.id}`}
-                    className="hover:text-primary hover:underline">
-                    {item.name}
-                  </Link>
-                </h2>
-
-                <p className="mt-1 font-mono text-xs text-muted">{item.slug}</p>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <span className="rounded-full bg-surface-secondary px-3 py-1 font-mono text-xs capitalize text-foreground">
-                  {item.status}
-                </span>
-
-                {canManage && item.status === "draft" && (
-                  <Link
-                    href={`/org/${slug}/catalog/${item.id}/edit`}
-                    className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-surface-secondary">
-                    Edit draft
-                  </Link>
-                )}
-              </div>
-            </div>
-          ))}
+        <section data-tour="catalog-list">
+          <ProductCarousel items={items.map(item => {
+            const image = previews.get(covers.get(item.id) ?? "")
+            const href = `/org/${slug}/catalog/${item.id}`
+            return {
+              id: item.id,
+              name: item.name,
+              status: item.status,
+              card: <>
+                <Link href={href} className="merch-image" aria-label={item.name}>
+                  {image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={image} alt="" loading="lazy" />
+                  ) : <Package size={48} strokeWidth={1.2} />}
+                </Link>
+                <div className="flex-1 space-y-2 p-5">
+                  <p className="capitalize text-muted">{item.status}</p>
+                  <h3 className="text-xl font-semibold"><Link href={href} className="hover:text-primary">{item.name}</Link></h3>
+                  <p className="font-semibold text-primary">
+                    {item.price_mode === "quote" ? "By quote" : item.price_cents !== null &&
+                      `${item.price_mode === "starting_at" ? "From " : ""}${new Intl.NumberFormat("en-US", {style:"currency",currency:item.currency}).format(item.price_cents / 100)}`}
+                  </p>
+                  <p className="text-sm text-muted">{item.slug}</p>
+                </div>
+                {canManage && item.status === "draft" && <Link href={`${href}/edit`} className="mx-5 mb-5 rounded-xl bg-primary p-3 text-center text-primary-foreground">Edit draft</Link>}
+              </>,
+            }
+          })} />
         </section>
       )}
     </div>

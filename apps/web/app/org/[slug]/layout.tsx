@@ -52,10 +52,13 @@ export default async function OrganizationLayout({
   )
 
   return (
-    <div className="min-h-screen bg-background md:flex">
+    <div className="workspace-shell min-h-screen md:flex">
       <Sidebar
         canAccessPlatformAdmin={platformAdminRole !== null}
         canManageEmployees={canManageEmployees}
+        canManageBilling={memberships?.some(member =>
+          member.organization_id === organization.id && member.role === "owner"
+        )}
         currentSlug={slug}
         organizations={organizations}
       />

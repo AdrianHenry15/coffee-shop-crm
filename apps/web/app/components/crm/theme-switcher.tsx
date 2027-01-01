@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Skull, Sword, Monitor } from "lucide-react"
+import { Moon, Sun, Monitor } from "lucide-react"
 
 type Theme = "light" | "dark" | "system"
 
@@ -55,8 +55,8 @@ export function ThemeSwitcher() {
         aria-label="Appearance"
         className="grid grid-cols-3 gap-2">
         {[
-          { value: "light", label: "Light", Icon: Sword },
-          { value: "dark", label: "Dark", Icon: Skull },
+          { value: "light", label: "Light", Icon: Sun },
+          { value: "dark", label: "Dark", Icon: Moon },
           { value: "system", label: "System", Icon: Monitor },
         ].map(({ value, label, Icon }) => (
           <button

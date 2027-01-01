@@ -1,3 +1,4 @@
+import { ProductCarousel } from "@/app/components/crm/product-carousel"
 import Link from "next/link"
 import { revalidatePath } from "next/cache"
 import { redirect, notFound } from "next/navigation"
@@ -135,7 +136,7 @@ export default async function CommercePage({
   ] as const
 
   return (
-    <main className="mx-auto max-w-7xl space-y-8 p-4 md:p-8">
+    <main className="mx-auto max-w-7xl space-y-8">
 
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -159,7 +160,7 @@ export default async function CommercePage({
         {metrics.map(([name, value]) => (
           <div
             key={name}
-            className="rounded-xl border p-5"
+            className="rounded-xl bg-surface p-5"
           >
             <p className="text-sm opacity-70">{name}</p>
             <p className="mt-2 text-3xl font-semibold">
@@ -174,7 +175,7 @@ export default async function CommercePage({
           Merchandise
         </h2>
 
-        {dashboard.products.map(product => {
+        {dashboard.products.length > 0 && <ProductCarousel items={dashboard.products.map(product => {
           const image = product.variants
             .flatMap(v => v.attributes.mockupUrls ?? [])
             .map(safeImage)
@@ -182,14 +183,15 @@ export default async function CommercePage({
 
           const brand = product.variants[0]?.attributes.brand
 
-          return (
-            <article
-              key={product.id}
-              className="overflow-hidden rounded-xl border"
-            >
-              <div className="flex flex-col gap-5 p-5 sm:flex-row">
-
-                <div className="flex h-40 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg bg-neutral-100 sm:w-40">
+          const first = product.variants[0]
+          const last = product.variants.at(-1)
+          const available = product.variants.filter(v => v.attributes.supplierAvailable).length
+          return {
+            id: product.id,
+            name: product.name,
+            status: product.status,
+            card: <>
+              <div className="merch-image">
                   {image ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -200,37 +202,23 @@ export default async function CommercePage({
                       className="h-full w-full object-contain"
                     />
                   ) : (
-                    <span className="text-sm text-neutral-500">
+                    <span className="text-sm text-muted">
                       No mockup
                     </span>
                   )}
                 </div>
 
-                <div className="flex-1 space-y-2">
-                  <span className="text-xs uppercase tracking-wide opacity-60">
-                    {brand ?? product.storefront}
-                  </span>
-
-                  <h3 className="text-lg font-semibold">
-                    {product.name}
-                  </h3>
-
-                  <div className="flex flex-wrap gap-2 text-xs">
-                    <span className="rounded-full border px-3 py-1">
-                      {product.status}
-                    </span>
-                    <span className="rounded-full border px-3 py-1">
-                      {product.variants.length} variants
-                    </span>
-                  </div>
-                </div>
+              <div className="flex-1 space-y-2 p-5">
+                <p className="text-sm text-muted">{brand ?? product.storefront}</p>
+                <h3 className="text-xl font-semibold tracking-tight">{product.name}</h3>
+                {first && last && <p className="text-lg font-semibold text-primary">
+                  {money(first.priceCents)}
+                  {last.priceCents !== first.priceCents && ` – ${money(last.priceCents)}`}
+                </p>}
+                <p className="capitalize text-muted">{product.status} · {product.variants.length} {product.variants.length === 1 ? "variant" : "variants"} · {available} available</p>
               </div>
-
-              <details className="border-t">
-                <summary className="cursor-pointer px-5 py-3 text-sm font-medium">
-                  Manage variants and pricing
-                </summary>
-
+            </>,
+            details:
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead>
@@ -296,7 +284,7 @@ export default async function CommercePage({
 
                                   <button
                                     type="submit"
-                                    className="rounded-md bg-neutral-900 px-3 py-1 text-white"
+                                    className="rounded-md bg-primary px-3 py-1 text-primary-foreground"
                                   >
                                     Save
                                   </button>
@@ -321,10 +309,8 @@ export default async function CommercePage({
                     </tbody>
                   </table>
                 </div>
-              </details>
-            </article>
-          )
-        })}
+          }
+        })} />}
 
         {dashboard.products.length === 0 && (
           <div className="rounded-xl border p-8 text-center">
