@@ -1927,6 +1927,8 @@ p_amount_cents: number;
 };
 Returns: Json;
 };
+"commerce_get_download_asset":
+{ Args: { "p_organization_id": string,"p_storefront_id": string,"p_order_id": string,"p_entitlement_id": string }; Returns: Json };
 "commerce_claim_checkout":
 { Args: { "p_organization_id": string,"p_provider_account_ref": string,"p_reservation_id": string,"p_storefront_id": string }; Returns: Json
                            };
