@@ -1929,6 +1929,10 @@ Returns: Json;
 };
 "commerce_get_download_asset":
 { Args: { "p_organization_id": string,"p_storefront_id": string,"p_order_id": string,"p_entitlement_id": string }; Returns: Json };
+"commerce_get_dashboard":
+{ Args: { "p_slug": string }; Returns: Json };
+"commerce_update_draft_price":
+{ Args: { "p_slug": string,"p_variant_id": string,"p_price_cents": number }; Returns: boolean };
 "commerce_claim_checkout":
 { Args: { "p_organization_id": string,"p_provider_account_ref": string,"p_reservation_id": string,"p_storefront_id": string }; Returns: Json
                            };
