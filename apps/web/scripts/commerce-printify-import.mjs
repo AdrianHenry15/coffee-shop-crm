@@ -5,7 +5,7 @@ const token = process.env.PRINTIFY_API_TOKEN
 const shopId = process.env.PRINTIFY_SHOP_ID
 
 const root =
-  "D:/TGS-Engineering/COFFEE-COMMERCE-002/printify"
+  "D:/TGS-Engineering/COFFEE-COMMERCE-002/printify/" + (shopId ?? "unselected")
 
 if (!token) {
   throw new Error("PRINTIFY_API_TOKEN is required")
