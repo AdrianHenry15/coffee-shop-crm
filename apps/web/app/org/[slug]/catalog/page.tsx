@@ -117,9 +117,9 @@ export default async function CatalogPage({
                   ) : <Package size={48} strokeWidth={1.2} />}
                 </Link>
                 <div className="flex-1 space-y-2 p-5">
-                  <p className="capitalize text-muted">{item.status}</p>
-                  <h3 className="text-xl font-semibold"><Link href={href} className="hover:text-primary">{item.name}</Link></h3>
-                  <p className="font-semibold text-primary">
+                  <p className="merch-label capitalize text-muted">{item.status}</p>
+                  <h3 className="line-clamp-2 text-xl font-semibold" title={item.name}><Link href={href} className="hover:text-primary">{item.name}</Link></h3>
+                  <p className="min-h-7 text-lg font-semibold text-primary">
                     {item.price_mode === "quote" ? "By quote" : item.price_cents !== null &&
                       `${item.price_mode === "starting_at" ? "From " : ""}${new Intl.NumberFormat("en-US", {style:"currency",currency:item.currency}).format(item.price_cents / 100)}`}
                   </p>

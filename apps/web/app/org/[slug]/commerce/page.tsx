@@ -181,7 +181,12 @@ export default async function CommercePage({
             .map(safeImage)
             .find(Boolean)
 
-          const brand = product.variants[0]?.attributes.brand
+          const brand = product.variants[0]?.attributes.brand || product.storefront
+          const parts = product.name.split("|")
+          const normalize = (value: string) => value.trim().replace(/[\u2018\u2019]/g, "'").toLowerCase()
+          const title = parts.length > 1 && normalize(parts.at(-1)!) === normalize(brand)
+            ? parts.slice(0, -1).join("|").trim() || product.name
+            : product.name
 
           const first = product.variants[0]
           const last = product.variants.at(-1)
@@ -209,12 +214,12 @@ export default async function CommercePage({
                 </div>
 
               <div className="flex-1 space-y-2 p-5">
-                <p className="text-sm text-muted">{brand ?? product.storefront}</p>
-                <h3 className="text-xl font-semibold tracking-tight">{product.name}</h3>
-                {first && last && <p className="text-lg font-semibold text-primary">
+                <p className="merch-label line-clamp-1 text-sm text-muted" title={brand}>{brand}</p>
+                <h3 className="line-clamp-2 text-xl font-semibold tracking-tight" title={product.name}>{title}</h3>
+                <p className="min-h-7 text-lg font-semibold text-primary">{first && last && <>
                   {money(first.priceCents)}
                   {last.priceCents !== first.priceCents && ` – ${money(last.priceCents)}`}
-                </p>}
+                </>}</p>
                 <p className="capitalize text-muted">{product.status} · {product.variants.length} {product.variants.length === 1 ? "variant" : "variants"} · {available} available</p>
               </div>
             </>,
