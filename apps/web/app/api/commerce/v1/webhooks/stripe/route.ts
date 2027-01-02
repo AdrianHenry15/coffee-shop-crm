@@ -4,7 +4,7 @@ import Stripe from "stripe"
 
 import { createAdminClient } from "@/app/lib/supabase/admin"
 import { isCommerceUuid } from "@/app/lib/commerce/validation"
-import { validateCommerceStripeTestConfig } from "@/app/lib/commerce/providers/stripe-test-config"
+import { commerceStripeTestAccount } from "@/app/lib/commerce/providers/stripe-test-accounts"
 
 import { stripeReference, verifiedStripeFee, verifiedStripeRefund, type StripeSettlement } from "@/app/lib/commerce/providers/stripe-settlement"
 
@@ -31,25 +31,17 @@ export async function POST(request: Request) {
     return reply(503, "unavailable")
   }
 
-  const webhookSecret =
-    process.env.COMMERCE_STRIPE_TEST_WEBHOOK_SECRET
-
   const signature = request.headers.get("stripe-signature")
-
-  if (!webhookSecret?.startsWith("whsec_")) {
-    return reply(503, "unavailable")
-  }
 
   if (!signature) {
     return reply(400, "invalid_signature")
   }
 
   try {
-    const { secretKey, accountRef } =
-      validateCommerceStripeTestConfig(
-        process.env.COMMERCE_STRIPE_TEST_SECRET_KEY,
-        process.env.COMMERCE_STRIPE_TEST_ACCOUNT_ID,
-      )
+    const account = new URL(request.url).searchParams.get("account") ?? process.env.COMMERCE_STRIPE_TEST_ACCOUNT_ID
+    if (!account) return reply(503, "unavailable")
+    const { secretKey, accountRef, webhookSecret } = commerceStripeTestAccount(account)
+    if (!webhookSecret?.startsWith("whsec_")) return reply(503, "unavailable")
 
     const stripe = new Stripe(secretKey, {
       timeout: 15000,
@@ -114,8 +106,8 @@ export async function POST(request: Request) {
 
     if (event.account && event.account !== accountRef) return reply(400, "invalid_account")
 
-    const account = await stripe.accounts.retrieve(null)
-    if (account.id !== accountRef) return reply(503, "unavailable")
+    const verifiedAccount = await stripe.accounts.retrieve(null)
+    if (verifiedAccount.id !== accountRef) return reply(503, "unavailable")
 
     let sessionRef: string
     let refund: Stripe.Refund | undefined

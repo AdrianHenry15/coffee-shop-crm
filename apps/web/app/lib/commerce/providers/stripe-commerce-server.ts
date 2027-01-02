@@ -4,30 +4,15 @@ import Stripe from "stripe"
 import {
   StripeCommercePaymentProvider,
 } from "./stripe-payment-provider"
-import {
-  validateCommerceStripeTestConfig,
-} from "./stripe-test-config"
+import { commerceStripeTestAccount } from "./stripe-test-accounts"
+import type { WebsiteCheckoutScope } from "../server/checkout-auth"
 
-export async function createStripeCommerceProvider() {
+export async function createStripeCommerceProvider(scope: WebsiteCheckoutScope) {
   if (process.env.COMMERCE_STRIPE_ENABLED !== "true") {
     throw new Error("Commerce Stripe integration is disabled")
   }
-
-  const { secretKey, accountRef } =
-    validateCommerceStripeTestConfig(
-      process.env.COMMERCE_STRIPE_TEST_SECRET_KEY,
-      process.env.COMMERCE_STRIPE_TEST_ACCOUNT_ID,
-    )
-
-  const successUrl =
-    process.env.COMMERCE_STRIPE_SUCCESS_URL
-
-  const cancelUrl =
-    process.env.COMMERCE_STRIPE_CANCEL_URL
-
-  if (!successUrl || !cancelUrl) {
-    throw new Error("Commerce redirect configuration missing")
-  }
+  const { secretKey, accountRef } = commerceStripeTestAccount(scope.providerAccountRef)
+  const { successUrl, cancelUrl } = scope
 
   const client = new Stripe(secretKey, {
     maxNetworkRetries: 2,

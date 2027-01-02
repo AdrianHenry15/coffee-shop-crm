@@ -694,6 +694,65 @@ SELECT is((SELECT count(*) FROM jsonb_array_elements(public.financial_report(cur
   5::bigint,'Payment, supplier cost, fee and two refunds appear only as test transactions');
 RESET ROLE;
 
+-- Two independent website credentials on distinct storefronts of the same merchant.
+DO $$
+DECLARE
+  tenant uuid := current_setting('test.commerce_org_a')::uuid;
+  first_store uuid := current_setting('test.commerce_store_a')::uuid;
+  other_store uuid := gen_random_uuid();
+  other_product uuid := gen_random_uuid();
+  other_variant uuid := gen_random_uuid();
+  first_connection uuid := gen_random_uuid();
+  other_connection uuid := gen_random_uuid();
+BEGIN
+  PERFORM set_config('test.checkout_other_variant',other_variant::text,true);
+  PERFORM set_config('test.checkout_other_store',other_store::text,true);
+  PERFORM set_config('test.checkout_other_connection',other_connection::text,true);
+  INSERT INTO public.catalog_website_connections(id,organization_id,name,api_key_hash,enabled)
+  VALUES(first_connection,tenant,'Site A',repeat('1',64),true),
+    (other_connection,tenant,'Site B',repeat('2',64),true);
+  INSERT INTO public.commerce_storefronts(id,organization_id,name,slug)
+  VALUES(other_store,tenant,'Store B','second-store');
+  UPDATE public.commerce_storefronts SET status='active' WHERE id=other_store;
+  INSERT INTO public.commerce_products(id,organization_id,storefront_id,catalog_item_id)
+  VALUES(other_product,tenant,other_store,current_setting('test.commerce_item')::uuid);
+  UPDATE public.commerce_products SET status='active' WHERE id=other_product;
+  INSERT INTO public.commerce_variants(id,organization_id,product_id,name,sku,price_cents,fulfillment_type,attributes)
+  VALUES(other_variant,tenant,other_product,'Other t-shirt','OTHER01',2500,'manual','{"brand":"Site B"}');
+  UPDATE public.commerce_variants SET status='active',availability='available' WHERE id=other_variant;
+  UPDATE public.commerce_variants SET attributes=attributes||'{"brand":"Site A"}'
+  WHERE id=current_setting('test.physical_id')::uuid;
+  INSERT INTO private.commerce_website_scopes(connection_id,organization_id,storefront_id,brand,key_hash)
+  VALUES(first_connection,tenant,first_store,'Site A',repeat('3',64)),
+    (other_connection,tenant,other_store,'Site B',repeat('4',64));
+  INSERT INTO private.commerce_website_checkout_keys(key_hash,connection_id,organization_id,storefront_id,brand,
+    provider_account_ref,success_url,cancel_url)
+  VALUES(repeat('5',64),first_connection,tenant,first_store,'Site A','acct_first','https://a.example.test/success','https://a.example.test/cancel'),
+    (repeat('6',64),other_connection,tenant,other_store,'Site B','acct_other','https://b.example.test/success','https://b.example.test/cancel');
+END;
+$$;
+
+SET LOCAL ROLE service_role;
+SELECT is(commerce_resolve_website_checkout(repeat('5',64),current_setting('test.physical_id')::uuid)->>'providerAccountRef',
+  'acct_first','Website A resolves its configured Stripe test account');
+SELECT is(commerce_resolve_website_checkout(repeat('6',64),current_setting('test.checkout_other_variant')::uuid)->>'storefrontId',
+  current_setting('test.checkout_other_store'),'Website B resolves its own storefront in the same organization');
+SELECT is(commerce_resolve_website_checkout(repeat('5',64),current_setting('test.checkout_other_variant')::uuid),
+  NULL::jsonb,'A credential cannot cross storefronts even within its own tenant');
+SELECT is(commerce_resolve_website_checkout(repeat('3',64),current_setting('test.physical_id')::uuid),
+  NULL::jsonb,'Read key cannot authorize checkout');
+SELECT is(commerce_read_products(repeat('4',64),NULL,0)->'products'->0->'variants'->0->>'id',
+  current_setting('test.checkout_other_variant'),'Catalog returns the scoped checkout variant ID');
+RESET ROLE;
+UPDATE private.commerce_website_checkout_keys SET revoked_at=now() WHERE key_hash=repeat('5',64);
+UPDATE public.catalog_website_connections SET enabled=false WHERE id=current_setting('test.checkout_other_connection')::uuid;
+SET LOCAL ROLE service_role;
+SELECT is(commerce_resolve_website_checkout(repeat('5',64),current_setting('test.physical_id')::uuid),
+  NULL::jsonb,'Revocation disables checkout');
+SELECT is(commerce_resolve_website_checkout(repeat('6',64),current_setting('test.checkout_other_variant')::uuid),
+  NULL::jsonb,'Disabling the website connection disables checkout');
+RESET ROLE;
+
 SELECT * FROM finish();
 
 ROLLBACK;

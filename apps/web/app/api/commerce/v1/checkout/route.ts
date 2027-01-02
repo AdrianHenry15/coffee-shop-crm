@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server"
 
+import { createAdminClient } from "@/app/lib/supabase/admin"
 import { isCommerceUuid } from "@/app/lib/commerce/validation"
-import { authorizeCommerceCheckout } from "@/app/lib/commerce/server/checkout-auth"
+import { checkoutEnabled, checkoutKeyHash, type WebsiteCheckoutScope } from "@/app/lib/commerce/server/checkout-auth"
 import { readCheckoutBody } from "@/app/lib/commerce/server/checkout-body"
 import { parseCheckoutRequest, parseCheckoutQuote } from "@/app/lib/commerce/server/checkout-request"
 import { consumeCheckoutAttempt } from "@/app/lib/commerce/server/checkout-rate-limit"
@@ -28,27 +29,11 @@ function reply(
 }
 
 export async function POST(request: Request) {
-  const authorization = authorizeCommerceCheckout(
-    request.headers.get("authorization"),
-    process.env,
-    isCommerceUuid,
-  )
-
-  if (!authorization.ok) {
-    return reply(authorization.status, {
-      status: "unavailable",
-    })
-  }
-
-  const scope = authorization.scope
+  if (!checkoutEnabled(process.env)) return reply(503, { status: "unavailable" })
+  const keyHash = checkoutKeyHash(request.headers.get("authorization"))
+  if (!keyHash) return reply(401, { status: "unavailable" })
 
   try {
-    if (!(await consumeCheckoutAttempt(scope))) {
-      return reply(429, {
-        status: "rate_limited",
-      })
-    }
-
     const body = await readCheckoutBody(request)
 
     if (!body.ok) {
@@ -65,6 +50,16 @@ export async function POST(request: Request) {
       })
     }
 
+    const { data, error } = await createAdminClient().rpc("commerce_resolve_website_checkout", {
+      p_key_hash: keyHash, p_variant_id: checkout.variantId,
+    })
+    if (error) return reply(503, { status: "unavailable" })
+    const scope = data as WebsiteCheckoutScope | null
+    if (!scope || !isCommerceUuid(scope.organizationId) || !isCommerceUuid(scope.storefrontId)) {
+      return reply(401, { status: "unavailable" })
+    }
+    if (!(await consumeCheckoutAttempt(scope))) return reply(429, { status: "rate_limited" })
+
     if (checkout.address && process.env.COMMERCE_PHYSICAL_CHECKOUT_ENABLED !== "true") {
       return reply(503, { status: "physical_checkout_disabled" })
     }
@@ -75,7 +70,7 @@ export async function POST(request: Request) {
     }
 
     const repository = createCheckoutRepository()
-    const provider = await createStripeCommerceProvider()
+    const provider = await createStripeCommerceProvider(scope)
 
     const result = await executeCommerceCheckout(
       scope,

@@ -97,3 +97,36 @@ For Printify, download the private order preparation JSON. Review the recipient,
 Only retrieved successful Stripe refunds matching the stored payment and dedicated account enter the refund ledger. Partial refunds reduce purchase and referral credits in proportion to the total charge refunded. A full refund cancels unshipped fulfillment and revokes digital entitlements. Existing signed download links expire on their original short lifetime. Spent credits that are later reversed reduce future available points, and the issuance budget remains a lifetime cap. Test charges, verified fees, refunds and Printify costs appear as test transactions. They are excluded from actual operating results. Provider synchronization does not initiate refunds, charge cards, create supplier orders, or change CRM customer associations.
 
 For rollout, apply the migrations to an isolated database and test with synthetic buyer data, mocked provider responses and approved test credentials. To roll back application changes, disable checkout and Printify reads and revert the application code. Disable the refund and fee webhook subscriptions only after reviewing pending event delivery. Retain settlement records, purchase snapshots and original ledger entries.
+
+## COFFEE-INT-001 scoped website test checkout
+
+Each website needs an enabled Catalog website connection and a Commerce website scope for its exact storefront and product brand. Use distinct connections for multiple storefronts owned by the same merchant. The product and perks feed retain the scoped read credential. Checkout needs a separate `commerce_test_` bearer credential and resolves the tenant, storefront, product brand, Stripe account, and return URLs from the database. The checkout endpoint no longer uses the deployment-wide checkout key hash, organization ID, storefront ID, or success and cancellation URL variables. The separate existing Printify reader still uses its configured merchant and shop.
+
+| Website | Storefront slug | Required product brand |
+| --- | --- | --- |
+| Third Generation Studios | `tgssc-supply-co` | `TGSSC Supply Co.` |
+| Molly’s Specialty Sweets | `mollys-specialty-sweets` | `Molly’s Specialty Sweets` |
+| Anjin Iso | `anjin-iso` | `Anjin Iso` |
+
+### Provision and revoke a checkout credential
+
+Use an approved operator session in the target test database. Generate a random 32-byte value in the approved secret manager, encode it as 64 lowercase hexadecimal characters, then prefix it with `commerce_test_`. Store only the SHA-256 hash of the complete token in the database. The website server receives the token itself through its environment. Bind the credential to the approved Stripe test account for this merchant. Set the return URLs to that website’s HTTPS `/storefront-checkout/success` and `/storefront-checkout/cancel` pages.
+
+```sql
+INSERT INTO private.commerce_website_checkout_keys(
+  key_hash, connection_id, organization_id, storefront_id, brand, provider_account_ref, success_url, cancel_url
+)
+SELECT :token_sha256, connection_id, organization_id, storefront_id, brand,
+  :stripe_account_id, :success_url, :cancel_url
+FROM private.commerce_website_scopes WHERE connection_id = :verified_website_connection_id;
+```
+
+Rotate by provisioning a new scoped credential, updating the site environment, then setting `revoked_at=now()` on the old hash. Disable the Catalog connection to suspend checkout and reads together. Moving or rebranding a website scope invalidates the existing checkout credential, which must be reissued. Managed checkout scope changes do not interrupt reconciliation of already-created Stripe sessions.
+
+### Configure Stripe test accounts and websites
+
+Keep `COMMERCE_PAYMENT_ENVIRONMENT=test`, `COMMERCE_CHECKOUT_ENABLED=true`, `COMMERCE_STRIPE_ENABLED=true` and `COMMERCE_STRIPE_WEBHOOK_ENABLED=true` in the test CRM environment. Enable `COMMERCE_PHYSICAL_CHECKOUT_ENABLED=true` when shipping and tax are configured for the relevant storefronts.
+
+Set `COMMERCE_STRIPE_TEST_ACCOUNTS_JSON` to an object keyed by Stripe account ID. Each entry contains `secretKey` and `webhookSecret`. Use only test secret keys. Register each dedicated webhook at `/api/commerce/v1/webhooks/stripe?account=<acct_id>` and select the events listed in the transaction lifecycle guide. The account selector chooses a configured webhook secret before signature verification. Checkout and reconciliation verify the Stripe account before use. For one shared test account, the existing `COMMERCE_STRIPE_TEST_ACCOUNT_ID`, `COMMERCE_STRIPE_TEST_SECRET_KEY` and `COMMERCE_STRIPE_TEST_WEBHOOK_SECRET` variables remain supported.
+
+Set the website’s `COFFEESHOP_ORIGIN`, `COFFEESHOP_READ_KEY`, `COFFEESHOP_CHECKOUT_KEY` and `COFFEESHOP_TEST_CHECKOUT_ENABLED=true` in the authorized test environment. The reusable TypeScript adapter is vendored identically in the three website repositories. Publish only the products appropriate for each storefront. Keep bakery orders outside the Molly’s merchandise scope and private audio masters outside Anjin’s public Catalog scope. Anjin’s approved previews continue to use its existing public preview origin.
