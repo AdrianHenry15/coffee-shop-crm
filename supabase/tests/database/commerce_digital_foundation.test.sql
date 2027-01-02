@@ -647,6 +647,12 @@ SELECT set_config('request.jwt.claim.sub',current_setting('test.commerce_outside
 SELECT throws_ok($$SELECT public.commerce_fulfillment_action(current_setting('test.physical_slug'),
   current_setting('test.physical_fulfillment')::uuid,'printify','{}')$$,'42501',NULL,'Other merchants cannot retrieve shipping addresses');
 SELECT set_config('request.jwt.claim.sub',current_setting('test.commerce_member'),true);
+SELECT throws_ok($$SELECT public.consumer_portal('earn',jsonb_build_object('slug',current_setting('test.physical_slug'),
+  'id',current_setting('test.physical_order')))$$,'42501','Test purchase rewards are unavailable',
+  'Confirmed sandbox purchase does not earn points without a test merchant grant');
+RESET ROLE;
+INSERT INTO private.commerce_test_reward_merchants VALUES(current_setting('test.commerce_org_a')::uuid);
+SET LOCAL ROLE authenticated;
 SELECT lives_ok($$SELECT public.consumer_portal('earn',jsonb_build_object('slug',current_setting('test.physical_slug'),
   'id',current_setting('test.physical_order')))$$,'Claim points on the paid merchandise subtotal');
 SELECT is(public.consumer_portal('read','{}')->'programs'->0->>'balance','200','Shipping and tax do not earn points');

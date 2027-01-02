@@ -5,6 +5,8 @@ import { useState, useTransition, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import { requestPasswordReset, resetPassword } from "./password-actions"
 import { AuthCaptcha } from "@/app/components/auth/auth-captcha"
+import { InteractiveForm } from "@/app/components/auth/interactive-form"
+import { PasswordInput } from "@/app/components/auth/password-input"
 
 const inputClass =
   "w-full rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground outline-none placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:opacity-50"
@@ -70,7 +72,7 @@ export function PasswordForm({ mode }: { mode: "request" | "reset" }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <InteractiveForm onSubmit={handleSubmit} className="space-y-5">
       <fieldset disabled={pending} className="space-y-5">
         <legend className="sr-only">
           {isReset ? "Choose a new password" : "Request a password reset"}
@@ -85,10 +87,10 @@ export function PasswordForm({ mode }: { mode: "request" | "reset" }) {
                 New password
               </label>
 
-              <input
+              <PasswordInput
+                fieldLabel="new password"
                 id="password"
                 name="password"
-                type="password"
                 autoComplete="new-password"
                 required
                 minLength={8}
@@ -106,10 +108,10 @@ export function PasswordForm({ mode }: { mode: "request" | "reset" }) {
                 Confirm new password
               </label>
 
-              <input
+              <PasswordInput
+                fieldLabel="new password confirmation"
                 id="confirmPassword"
                 name="confirmPassword"
-                type="password"
                 autoComplete="new-password"
                 required
                 minLength={8}
@@ -163,6 +165,6 @@ export function PasswordForm({ mode }: { mode: "request" | "reset" }) {
         className="block text-center text-sm text-muted hover:text-primary hover:underline">
         {isReset ? "Request a new reset link" : "Back to login"}
       </Link>
-    </form>
+    </InteractiveForm>
   )
 }

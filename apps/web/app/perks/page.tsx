@@ -40,6 +40,7 @@ async function save(form: FormData) {
   const views: Record<string,string> = { profile: "profile", receipt: "receipts", correct: "receipts", redeem: "offers" }
   const view = views[values.operation] ?? "wallet"
   const destination = "/perks?view=" + view
+  if (values.operation === "earn" && !testPurchaseRewardsEnabled()) redirect(destination + "&failed=1")
   let path: string | undefined
   const bucket = client.storage.from("consumer-receipts")
   if (values.operation === "receipt") {
@@ -88,6 +89,8 @@ async function Downloads({ order }: { order: string }) {
   })
 }
 
+const testPurchaseRewardsEnabled = () => process.env.COMMERCE_TEST_PURCHASE_REWARDS_ENABLED === "true"
+
 type Merchant = Portal["programs"][number]
 const navigation = [
   { key: "wallet", label: "Wallet", icon: Wallet },
@@ -127,7 +130,7 @@ function MerchantCard({ merchant }: { merchant: Merchant }) {
           {order.status === "refunded" && <Status value="Fully refunded" />}
           {(order.status === "confirmed" || order.status === "partially_refunded") && <>
             <Downloads order={order.id} />
-            {order.claimed ? <Status value="Points claimed" /> : <Submit value="earn">Claim points</Submit>}
+            {order.claimed ? <Status value="Points claimed" /> : testPurchaseRewardsEnabled() && <Submit value="earn">Claim points</Submit>}
           </>}
         </form>)}
         <h3>Points & redemptions</h3>
@@ -156,6 +159,7 @@ function Offers({ programs }: { programs: Merchant[] }) {
       <p>{programs.length ? "New offers from your businesses will appear here." : "Join a business to see its perks and rewards."}</p>
     </Empty></div> : <div className="cx-grid">
       {available.map(({ merchant, offer }) => {
+        const purchaseUnavailable = offer.purchase_required && !testPurchaseRewardsEnabled()
         const needsPurchase = offer.purchase_required && !merchant.orders.some(order => (order.status === "confirmed" || order.status === "partially_refunded"))
         const missing = offer.cost - merchant.balance
         return <form action={save} key={offer.id} className="cx-tile cx-stack">
@@ -165,7 +169,7 @@ function Offers({ programs }: { programs: Merchant[] }) {
           </div>
           <div><p>{merchant.name}</p><h3>{offer.title}</h3></div>
           <p>Through {shortDate(offer.ends)}{offer.purchase_required && " · Purchase required"}</p>
-          {needsPurchase ? <p>Requires a confirmed purchase</p> : missing > 0 ? <p>{missing} more points needed</p> : <Submit value="redeem">Redeem offer</Submit>}
+          {purchaseUnavailable ? <p>Purchase rewards are currently unavailable.</p> : needsPurchase ? <p>Requires a confirmed purchase</p> : missing > 0 ? <p>{missing} more points needed</p> : <Submit value="redeem">Redeem offer</Submit>}
         </form>
       })}
     </div>}
@@ -272,13 +276,13 @@ export default async function Perks({ searchParams }: {
       </div> : <section className="cx-card cx-hero cx-welcome">
         <span className="cx-symbol"><Wallet size={24} /></span>
         <h2>{query.merchant ? "Join " + query.merchant : "Your rewards wallet"}</h2>
-        <p>Join a participating business to see your balance, discover its offers and claim points for eligible purchases.</p>
+        <p>Join a participating business to see your balance and discover its offers.</p>
         {join}
       </section>}
-      <OptionalHint label="Which purchases can earn points?">
+      {testPurchaseRewardsEnabled() ? <OptionalHint label="Which purchases can earn points?">
         Join the merchant and consent to matching confirmed test purchases to your verified email. Claim eligible
         purchases from the merchant’s Wallet details. Refunds reduce the points earned. Receipt uploads do not earn points.
-      </OptionalHint>
+      </OptionalHint> : <p>Purchase rewards are currently unavailable. You can still browse offers and save receipts.</p>}
       <div className="cx-pair cx-wallet-links">
         <Link className="cx-tile cx-between" href="/perks?view=offers">
           <span className="cx-symbol"><Gift size={22} /></span>

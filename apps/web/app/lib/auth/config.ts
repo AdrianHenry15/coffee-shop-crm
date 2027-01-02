@@ -23,3 +23,10 @@ export function getAuthConfig() {
     siteUrl: siteUrl.origin,
   }
 }
+
+export function isAppOrigin(origin: string | null): origin is string {
+  const { siteUrl } = getAuthConfig()
+  if (origin === siteUrl) return true
+  return siteUrl === "https://coffeeshop.thirdgenerationstudios.com" &&
+    origin === "https://coffeeshopcrm.thirdgenerationstudios.com"
+}

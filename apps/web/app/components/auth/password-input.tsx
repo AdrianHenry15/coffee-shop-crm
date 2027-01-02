@@ -2,12 +2,15 @@
 
 import { useId, useState, type InputHTMLAttributes } from "react"
 
-type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "type">
+type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & {
+  fieldLabel: string
+}
 
 const inputClass =
   "w-full rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground outline-none placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:opacity-50"
 
 export function PasswordInput({
+  fieldLabel,
   id,
   className = inputClass,
   disabled,
@@ -17,7 +20,7 @@ export function PasswordInput({
   const generatedId = useId()
   const inputId = id ?? generatedId
   const [visible, setVisible] = useState(false)
-  const label = visible ? "Hide password" : "Show password"
+  const label = `${visible ? "Hide" : "Show"} ${fieldLabel}`
 
   return (
     <div className="relative">
@@ -36,6 +39,7 @@ export function PasswordInput({
         aria-label={label}
         aria-controls={inputId}
         title={label}
+        onMouseDown={(event) => event.preventDefault()}
         onClick={() => setVisible((value) => !value)}
         className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-lg text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50">
         <svg
