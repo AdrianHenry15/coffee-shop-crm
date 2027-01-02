@@ -53,6 +53,44 @@ export class StripeCommercePaymentProvider
     this.config = config
   }
 
+  async getOpenPaymentSession(
+    input: CreatePaymentSessionInput,
+    providerSessionRef: string,
+  ): Promise<CommerceProviderResult<PaymentSessionResult>> {
+    if (
+      input.context.environment !== "test" ||
+      input.context.providerAccountRef !== this.config.providerAccountRef ||
+      !/^cs_test_[a-zA-Z0-9_]+$/.test(providerSessionRef)
+    ) {
+      return { status: "rejected", code: "invalid_checkout_configuration" }
+    }
+
+    try {
+      const session = await this.client.checkout.sessions.retrieve(providerSessionRef)
+      if (
+        session.id !== providerSessionRef ||
+        session.livemode !== false ||
+        session.mode !== "payment" ||
+        session.status !== "open" ||
+        session.payment_status !== "unpaid" ||
+        session.amount_total !== input.amount.amountCents ||
+        session.currency !== "usd" ||
+        session.client_reference_id !== input.orderId ||
+        session.metadata?.application !== "coffeeshop_commerce" ||
+        session.metadata.environment !== "test" ||
+        session.metadata.order_id !== input.orderId ||
+        session.metadata.operation_key !== input.operationKey ||
+        session.metadata.organization_id !== input.context.organizationId ||
+        !session.url
+      ) {
+        return { status: "rejected", code: "checkout_not_open" }
+      }
+      return { status: "accepted", data: { providerSessionRef, checkoutUrl: session.url } }
+    } catch {
+      return { status: "uncertain", code: "stripe_checkout_unconfirmed" }
+    }
+  }
+
   async createPaymentSession(
     input: CreatePaymentSessionInput,
   ): Promise<CommerceProviderResult<PaymentSessionResult>> {

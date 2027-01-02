@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./commercial.css";
 
 :root {
   color-scheme: light;
@@ -131,12 +132,26 @@ select:disabled {
   border-radius: 12px;
   font-family: inherit;
   max-width: min(340px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-wrap: anywhere;
 }
 
 .crm-walkthrough .driver-popover-description {
   color: var(--color-muted);
   line-height: 1.6;
+  max-height: 45dvh;
+  overflow-y: auto;
 }
+
+.crm-walkthrough .driver-popover-navigation-btns {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.crm-walkthrough .driver-popover-arrow-side-top { border-top-color: var(--color-surface); }
+.crm-walkthrough .driver-popover-arrow-side-bottom { border-bottom-color: var(--color-surface); }
+.crm-walkthrough .driver-popover-arrow-side-left { border-left-color: var(--color-surface); }
+.crm-walkthrough .driver-popover-arrow-side-right { border-right-color: var(--color-surface); }
 
 .crm-walkthrough .driver-popover-footer button {
   background: var(--color-surface-secondary);

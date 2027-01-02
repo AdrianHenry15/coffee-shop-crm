@@ -342,8 +342,10 @@ SELECT is(public.commerce_read_products(repeat('b',64), NULL, 0)->'products', '[
     'Unpublished Catalog items are hidden');
 UPDATE public.catalog_items SET status = 'published' WHERE id = current_setting('test.commerce_item')::uuid;
 SELECT is(public.commerce_read_products(repeat('b',64), 'synthetic-drum-kit', 0)
-    #> '{products,0,variants,0}', '{"name":"Digital Download","priceCents":2400,"mockup":null}'::jsonb,
-    'Only public variant information is returned');
+    #> '{products,0,variants,0}', jsonb_build_object(
+      'id',current_setting('test.commerce_variant')::uuid,'name','Digital Download',
+      'priceCents',2400,'fulfillmentType','digital','mockup',NULL),
+    'Scoped feed returns only public checkout fields and excludes supplier and cost data');
 SELECT is(public.commerce_read_products(repeat('b',64), 'other-product', 0)->'products', '[]'::jsonb,
     'Unknown slugs cannot reveal other products');
 UPDATE private.commerce_website_scopes SET brand = 'Another brand' WHERE key_hash = repeat('b',64);

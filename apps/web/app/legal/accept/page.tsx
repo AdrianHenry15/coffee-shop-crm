@@ -6,7 +6,7 @@ import { createClient } from "@/app/lib/supabase/server"
 import { acceptLegalDocuments } from "./actions"
 
 export const metadata: Metadata = {
-  title: "Review our terms | CoffeeShopCRM",
+  title: "Review our terms | Coffeeshop",
   robots: {
     index: false,
     follow: false,
@@ -56,7 +56,7 @@ export default async function LegalAcceptancePage({
       <div className="mx-auto max-w-xl space-y-6 rounded-xl border border-border bg-surface p-6 sm:p-8">
         <header className="space-y-3">
           <p className="font-mono text-xs font-medium uppercase tracking-widest text-primary">
-            CoffeeShopCRM
+            Coffeeshop
           </p>
 
           <h1 className="font-mono text-3xl font-semibold text-foreground">
@@ -65,7 +65,7 @@ export default async function LegalAcceptancePage({
 
           <p className="text-sm leading-relaxed text-muted">
             Please review our Terms of Service and Privacy Notice before using
-            your workspace. CoffeeShopCRM is operated by Third Generation
+            your workspace. Coffeeshop is operated by Third Generation
             Studios.
           </p>
         </header>

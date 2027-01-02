@@ -12,7 +12,7 @@ type Feed = {
     slug: string
     summary: string | null
     image: string | null
-    variants: { name: string; priceCents: number; mockup: string | null }[]
+    variants: { id: string; name: string; priceCents: number; fulfillmentType: string; mockup: string | null }[]
   }[]
 }
 
@@ -67,7 +67,9 @@ export async function readProducts(request: Request, slug?: string) {
       summary: row.summary,
       image: (row.image && signed.get(row.image)) ||
         row.variants.map(variant => safeImage(variant.mockup)).find(Boolean) || null,
-      variants: row.variants.map(({ name, priceCents }) => ({ name, priceCents })),
+      variants: row.variants.map(({ id, name, priceCents, fulfillmentType, mockup }) => ({
+        id, name, priceCents, fulfillmentType, available: true, image: safeImage(mockup) ?? null,
+      })),
     }))
     const metadata = { storefront: feed.storefront, imageUrlsExpireIn: IMAGE_URL_LIFETIME }
     return catalogJson(slug

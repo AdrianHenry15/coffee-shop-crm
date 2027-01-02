@@ -1,4 +1,4 @@
-# CoffeeShopCRM v1 developer guide
+# Coffeeshop v1 developer guide
 
 See [Managed CRM Partner access](managed-crm-partner-access.md) for operator provisioning, subscription precedence, and capacity limits.
 

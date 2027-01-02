@@ -2,15 +2,15 @@ import type { Metadata } from "next"
 import { LegalPage } from "@/app/components/legal/legal-page"
 
 export const metadata: Metadata = {
-  title: "Privacy Notice | CoffeeShopCRM",
-  description: "How CoffeeShopCRM handles personal information.",
+  title: "Privacy Notice | Coffeeshop",
+  description: "How Coffeeshop handles personal information.",
 }
 
 const sections = [
   {
     title: "1. Information covered by this notice",
     paragraphs: [
-      "This notice explains how Third Generation Studios handles information when operating CoffeeShopCRM.",
+      "This notice explains how Third Generation Studios handles information when operating Coffeeshop.",
       "For business records entered by a workspace, the business determines why that information is collected and how it is used. We process those records to provide the service. Questions about a business’s own use of your information should also be directed to that business.",
     ],
   },
@@ -59,7 +59,7 @@ const sections = [
     title: "7. Your requests and choices",
     paragraphs: [
       "You can update available account and workspace details through the application. Contact us to request access, correction, deletion, or other handling of your personal information.",
-      "If your information was entered by a business using CoffeeShopCRM, contact that business about its records. We can help route a request when appropriate.",
+      "If your information was entered by a business using Coffeeshop, contact that business about its records. We can help route a request when appropriate.",
       "Privacy rights vary by location. We will handle requests according to applicable law.",
     ],
   },
@@ -73,7 +73,7 @@ const sections = [
   {
     title: "9. Children",
     paragraphs: [
-      "CoffeeShopCRM accounts are intended for adults conducting business. The service is not directed to children under 13. Contact us if you believe a child has submitted account information.",
+      "Coffeeshop accounts are intended for adults conducting business. The service is not directed to children under 13. Contact us if you believe a child has submitted account information.",
     ],
   },
   {

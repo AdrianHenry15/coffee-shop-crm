@@ -1927,10 +1927,50 @@ p_amount_cents: number;
 };
 Returns: Json;
 };
+"commerce_record_printify_settlement": { Args: {
+  p_fulfillment_id: string; p_organization_id: string; p_shop_ref: string; p_order_ref: string;
+  p_cents: number; p_data: Json;
+}; Returns: undefined };
+"commerce_record_stripe_settlement": { Args: {
+  p_organization_id: string; p_order_id: string; p_account_ref: string; p_payment_ref: string;
+  p_kind: string; p_reference: string; p_cents: number; p_occurred_at: string;
+}; Returns: undefined };
+"commerce_fulfillment_action": { Args: { p_slug: string; p_id: string; p_action: string; p_data: Json }; Returns: Json };
+"commerce_destination_rates": { Args: { p_slug: string; p_data: Json }; Returns: Json };
+"commerce_physical_checkout": { Args: {
+  p_organization_id: string; p_storefront_id: string; p_variant_id: string; p_quantity: number;
+  p_customer_email: string; p_idempotency_key: string; p_provider_account_ref: string; p_data: Json;
+}; Returns: Json };
+"commerce_expire_stripe_checkout": {
+Args: {
+p_organization_id: string;
+p_order_id: string;
+p_operation_key: string;
+p_account_ref: string;
+p_session_ref: string;
+p_event_ref: string;
+p_payload_sha256: string;
+p_amount_cents: number;
+};
+Returns: Json;
+};
 "commerce_get_download_asset":
 { Args: { "p_organization_id": string,"p_storefront_id": string,"p_order_id": string,"p_entitlement_id": string }; Returns: Json };
+"commerce_manage_website_connection": { Args: {p_slug: string; p_action: string; p_data: Json}; Returns: Json };
+"commerce_resolve_website_checkout": { Args: {p_key_hash: string; p_variant_id: string}; Returns: Json };
 "commerce_read_products":
 { Args: { p_key_hash: string; p_slug: string | null; p_offset: number }; Returns: Json };
+"commerce_read_perks": { Args: { p_key_hash: string }; Returns: Json };
+"consumer_downloads": { Args: { p_order: string }; Returns: Json };
+"financial_record": { Args: { p_slug: string; p_data: Json }; Returns: undefined };
+"financial_report": { Args: { p_slug: string; p_start: string; p_end: string }; Returns: Json };
+"reward_admin": { Args: { p_slug: string; p_action: string; p_data: Json }; Returns: Json };
+"consumer_discover_perks": { Args: { p_after?: string }; Returns: Json };
+"consumer_portal": { Args: { p_action: string; p_data: Json }; Returns: Json };
+"commercial_previews": { Args: { p_slug: string }; Returns: Json };
+"commercial_shipping": { Args: { p_slug: string; p_item: string; p_state: string; p_carrier: string; p_tracking: string }; Returns: undefined };
+"commercial_store": { Args: { p_slug: string }; Returns: Json };
+"commercial_edit": { Args: { p_slug: string; p_action: string; p_data: Json }; Returns: undefined };
 "commerce_get_dashboard":
 { Args: { "p_slug": string }; Returns: Json };
 "commerce_update_draft_price":
