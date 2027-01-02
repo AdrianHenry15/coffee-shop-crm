@@ -1927,6 +1927,20 @@ p_amount_cents: number;
 };
 Returns: Json;
 };
+"commerce_record_printify_settlement": { Args: {
+  p_fulfillment_id: string; p_organization_id: string; p_shop_ref: string; p_order_ref: string;
+  p_cents: number; p_data: Json;
+}; Returns: undefined };
+"commerce_record_stripe_settlement": { Args: {
+  p_organization_id: string; p_order_id: string; p_account_ref: string; p_payment_ref: string;
+  p_kind: string; p_reference: string; p_cents: number; p_occurred_at: string;
+}; Returns: undefined };
+"commerce_fulfillment_action": { Args: { p_slug: string; p_id: string; p_action: string; p_data: Json }; Returns: Json };
+"commerce_destination_rates": { Args: { p_slug: string; p_data: Json }; Returns: Json };
+"commerce_physical_checkout": { Args: {
+  p_organization_id: string; p_storefront_id: string; p_variant_id: string; p_quantity: number;
+  p_customer_email: string; p_idempotency_key: string; p_provider_account_ref: string; p_data: Json;
+}; Returns: Json };
 "commerce_expire_stripe_checkout": {
 Args: {
 p_organization_id: string;

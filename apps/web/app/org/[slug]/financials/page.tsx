@@ -112,7 +112,7 @@ export default async function Financials({ params, searchParams }: {
       </article>)}
     </div>
     <OptionalHint label="Where these figures come from">
-      Verified Commerce payments appear as test entries on the payment date. Live paid Website Manager invoices count as actual income,
+      Verified Commerce payments, refunds, processing fees and supplier costs appear as test entries. Live paid Website Manager invoices count as actual income,
       and live open invoices count as pending. Other verified transactions can be entered manually.
     </OptionalHint>
     <ReportDetails key={start + end} report={report} />

@@ -142,3 +142,14 @@ test("recorded live session denied", () => {
     provider_session_ref: "cs_live_mock123",
   }))
 })
+
+test("physical checkout requires valid US address and a complete accepted integer-cent quote", () => {
+  const address = { name: "Test Buyer", line1: "1 Test Street", city: "Test City", region: "ca",
+    postalCode: "90001", country: "US" }
+  const quote = { subtotalCents: 2000, shippingCents: 500, taxCents: 200, totalCents: 2700 }
+  assert.equal(parseCheckoutRequest({ ...request, address, quoteOnly: true })?.address.region, "CA")
+  assert.deepEqual(parseCheckoutRequest({ ...request, address, quote })?.quote, quote)
+  assert.equal(parseCheckoutRequest({ ...request, address }), null)
+  assert.equal(parseCheckoutRequest({ ...request, address, quote: { ...quote, totalCents: 2500 } }), null)
+  assert.equal(parseCheckoutRequest({ ...request, address: { ...address, country: "CA" }, quote }), null)
+})

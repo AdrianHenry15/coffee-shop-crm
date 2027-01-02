@@ -18,9 +18,10 @@ export default async function CommercePage({ params, searchParams }: {
   const { data, error } = await client.rpc("commerce_get_dashboard", { p_slug: slug })
   if (error || !data) notFound()
   const dashboard = data as unknown as Dashboard
-  const [store, simulation, connections] = await Promise.all([
+  const [store, simulation, rates, connections] = await Promise.all([
     client.rpc("commercial_store", { p_slug: slug }),
     client.rpc("commercial_previews", { p_slug: slug }),
+    client.rpc("commerce_destination_rates", { p_slug: slug, p_data: { operation: "read" } }),
     client.from("catalog_website_connections").select("id,name,enabled")
       .eq("organization_id", dashboard.organizationId).order("name"),
   ])
@@ -33,10 +34,10 @@ export default async function CommercePage({ params, searchParams }: {
         <Link data-tour="commerce-websites" className="cx-button secondary" href={"/org/" + slug + "/catalog/connections"}><Globe2 size={17} /> Websites</Link>
       </div>
     </header>
-    <p className="cx-notice"><FlaskConical size={19} /> Digital checkout supports Stripe test mode only. Physical checkout is a preview. Live payments and supplier orders are unavailable.</p>
+    <p className="cx-notice"><FlaskConical size={19} /> Digital and configured US physical checkout use Stripe test mode. Printify preparation exports order details for review.</p>
     {(await searchParams).failed && <p className="cx-alert" role="alert">Change rejected. Check storefront access, product details and publication requirements.</p>}
-    {store.data ? <StoreManager slug={slug} products={dashboard.products} store={store.data}
-      simulation={simulation.data} connections={connections.data} /> :
+    {store.data ? <StoreManager slug={slug} organizationId={dashboard.organizationId} products={dashboard.products} store={store.data}
+      simulation={simulation.data} rates={rates.data} connections={connections.data} /> :
       <p className="cx-alert" role="alert">Store management requires active workspace access.</p>}
   </section>
 }

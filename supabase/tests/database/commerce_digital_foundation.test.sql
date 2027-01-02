@@ -559,6 +559,141 @@ SELECT is(public.commerce_prepare_checkout(
 
 RESET ROLE;
 
+-- Physical checkout, supplier preparation, and partial/full reconciliations are provider-free.
+SELECT set_config('test.physical_slug','commerce-a-'||current_setting('test.commerce_org_a'),true);
+SELECT set_config('test.physical_id',gen_random_uuid()::text,true);
+SELECT set_config('test.physical_key',gen_random_uuid()::text,true);
+SELECT set_config('test.physical_email',current_setting('test.commerce_member')||'@example.test',true);
+SELECT set_config('test.physical_payload','{"address":{"country":"US","region":"CA","postalCode":"90001",
+  "name":"Example Buyer","line1":"1 Test Street","line2":"","city":"Test City"},"quoteOnly":true}',true);
+
+INSERT INTO public.commerce_variants(id,organization_id,product_id,sku,name,fulfillment_type,price_cents)
+VALUES(current_setting('test.physical_id')::uuid,current_setting('test.commerce_org_a')::uuid,
+  current_setting('test.commerce_product')::uuid,'PHYSICAL-001','Physical Test','print_on_demand',2000);
+UPDATE public.commerce_variants SET status='active',availability='available' WHERE id=current_setting('test.physical_id')::uuid;
+
+CREATE FUNCTION pg_temp.physical_checkout(payload jsonb) RETURNS jsonb LANGUAGE sql AS $$
+  SELECT public.commerce_physical_checkout(
+    current_setting('test.commerce_org_a')::uuid,current_setting('test.commerce_store_a')::uuid,
+    current_setting('test.physical_id')::uuid,1,current_setting('test.physical_email'),
+    current_setting('test.physical_key')::uuid,'acct_physical',payload);
+$$;
+CREATE FUNCTION pg_temp.physical_settlement(kind text,ref text,cents bigint) RETURNS void LANGUAGE sql AS $$
+  SELECT public.commerce_record_stripe_settlement(current_setting('test.commerce_org_a')::uuid,
+    current_setting('test.physical_order')::uuid,'acct_physical','pi_physical',kind,ref,cents,now());
+$$;
+
+SET LOCAL ROLE service_role;
+SELECT throws_ok($$SELECT pg_temp.physical_checkout(current_setting('test.physical_payload')::jsonb)$$,
+  'P0001','Shipping and tax configuration required for destination','Unconfigured taxes and shipping cannot silently quote');
+RESET ROLE;
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub',current_setting('test.commerce_owner'),true);
+SELECT lives_ok($$SELECT public.commerce_destination_rates(current_setting('test.physical_slug'),
+  jsonb_build_object('operation','save','storefront',current_setting('test.commerce_store_a'),'region','CA',
+    'shipping',500,'tax',800,'taxShipping','on'))$$,'Owner sets explicit destination rates');
+SELECT lives_ok($$SELECT public.commercial_edit(current_setting('test.physical_slug'),'supplier',
+  '{"name":"Printify fixture","provider":"printify","account":"1234"}')$$,'Add Printify shop');
+RESET ROLE;
+SELECT set_config('test.physical_supplier',id::text,true) FROM public.commerce_suppliers
+WHERE organization_id=current_setting('test.commerce_org_a')::uuid AND provider='printify';
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($$SELECT public.commercial_edit(current_setting('test.physical_slug'),'mapping',jsonb_build_object(
+  'id',current_setting('test.physical_id'),'supplier',current_setting('test.physical_supplier'),
+  'product','printify-test-product','variant','88','cents','900'))$$,'Map published physical variant');
+SELECT lives_ok($$SELECT public.reward_admin(current_setting('test.physical_slug'),'program',
+  '{"rate":10,"budget":1000,"referral":0}')$$,'Set up test rewards');
+SELECT set_config('request.jwt.claim.sub',current_setting('test.commerce_member'),true);
+SELECT lives_ok($$SELECT public.consumer_portal('join',jsonb_build_object(
+  'slug',current_setting('test.physical_slug'),'consent','on'))$$,'Buyer grants purchase-matching consent');
+RESET ROLE;
+SELECT set_config('request.jwt.claim.sub','',true);
+
+SET LOCAL ROLE service_role;
+SELECT set_config('test.physical_quote',pg_temp.physical_checkout(current_setting('test.physical_payload')::jsonb)::text,true);
+SELECT is(current_setting('test.physical_quote')::jsonb,
+  '{"subtotalCents":2000,"shippingCents":500,"taxCents":200,"totalCents":2700}'::jsonb,
+  'Quotes use published price plus configured shipping and tax');
+SELECT is(pg_temp.physical_checkout((current_setting('test.physical_payload')::jsonb-'quoteOnly')||
+  '{"quote":{"subtotalCents":1000,"shippingCents":500,"taxCents":200,"totalCents":1700}}')->>'status',
+  'quote_changed','Stale total cannot be charged');
+SELECT set_config('test.physical_reservation',pg_temp.physical_checkout((current_setting('test.physical_payload')::jsonb-'quoteOnly')||
+  jsonb_build_object('quote',current_setting('test.physical_quote')::jsonb))::text,true);
+SELECT set_config('test.physical_order',current_setting('test.physical_reservation')::jsonb->>'order_id',true);
+SELECT lives_ok($$SELECT public.commerce_claim_checkout(
+  current_setting('test.commerce_org_a')::uuid,current_setting('test.commerce_store_a')::uuid,
+  (current_setting('test.physical_reservation')::jsonb->>'id')::uuid,'acct_physical')$$,'Claim physical reservation');
+SELECT lives_ok($$SELECT public.commerce_record_checkout_session(
+  current_setting('test.commerce_org_a')::uuid,current_setting('test.commerce_store_a')::uuid,
+  (current_setting('test.physical_reservation')::jsonb->>'id')::uuid,
+  (current_setting('test.physical_reservation')::jsonb->>'operation_key')::uuid,'acct_physical','cs_test_physical')$$,
+  'Record physical Stripe test session');
+SELECT is(public.commerce_confirm_stripe_payment(current_setting('test.commerce_org_a')::uuid,
+  current_setting('test.physical_order')::uuid,(current_setting('test.physical_reservation')::jsonb->>'operation_key')::uuid,
+  'acct_physical','cs_test_physical','pi_physical','evt_physical',repeat('e',64),2700)->>'status','confirmed',
+  'Verified total confirms physical order and prepares fulfillment');
+SELECT lives_ok($$SELECT pg_temp.physical_settlement('fee','txn_physical',109)$$,'Record verified processor fee');
+RESET ROLE;
+
+SELECT set_config('test.physical_fulfillment',f.id::text,true) FROM public.commerce_fulfillments f
+JOIN public.commerce_order_items i ON i.id=f.order_item_id WHERE i.order_id=current_setting('test.physical_order')::uuid;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub',current_setting('test.commerce_owner'),true);
+SELECT is(public.commerce_fulfillment_action(current_setting('test.physical_slug'),
+  current_setting('test.physical_fulfillment')::uuid,'printify','{}')->'order'->'line_items'->0->>'variant_id','88',
+  'Printify payload uses the mapping snapshot');
+SELECT set_config('request.jwt.claim.sub',current_setting('test.commerce_outsider'),true);
+SELECT throws_ok($$SELECT public.commerce_fulfillment_action(current_setting('test.physical_slug'),
+  current_setting('test.physical_fulfillment')::uuid,'printify','{}')$$,'42501',NULL,'Other merchants cannot retrieve shipping addresses');
+SELECT set_config('request.jwt.claim.sub',current_setting('test.commerce_member'),true);
+SELECT lives_ok($$SELECT public.consumer_portal('earn',jsonb_build_object('slug',current_setting('test.physical_slug'),
+  'id',current_setting('test.physical_order')))$$,'Claim points on the paid merchandise subtotal');
+SELECT is(public.consumer_portal('read','{}')->'programs'->0->>'balance','200','Shipping and tax do not earn points');
+RESET ROLE;
+SELECT set_config('request.jwt.claim.sub','',true);
+
+SET LOCAL ROLE service_role;
+SELECT lives_ok($$SELECT pg_temp.physical_settlement('refund','re_partial',1350)$$,'Reconcile partial refund');
+SELECT lives_ok($$SELECT pg_temp.physical_settlement('refund','re_partial',1350)$$,'Retry refund safely');
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub',current_setting('test.commerce_member'),true);
+SELECT is(public.consumer_portal('read','{}')->'programs'->0->>'balance','100','Partial refund reverses points proportionally');
+SELECT is(public.consumer_portal('read','{}')->'programs'->0->'orders'->0->>'status','partially_refunded',
+  'History labels a partial refund');
+RESET ROLE;
+SELECT set_config('request.jwt.claim.sub','',true);
+
+SET LOCAL ROLE service_role;
+SELECT lives_ok($$SELECT pg_temp.physical_settlement('refund','re_balance',1350)$$,'Reconcile remaining refund');
+SELECT throws_ok($$SELECT pg_temp.physical_settlement('refund','re_excess',1)$$,'P0001',NULL,'Refunds cannot exceed payment');
+RESET ROLE;
+SELECT is((SELECT status FROM public.commerce_fulfillments WHERE id=current_setting('test.physical_fulfillment')::uuid),
+  'cancelled','Full refund cancels unshipped fulfillment');
+SET LOCAL ROLE service_role;
+SELECT lives_ok($$SELECT public.commerce_record_printify_settlement(
+  current_setting('test.physical_fulfillment')::uuid,current_setting('test.commerce_org_a')::uuid,
+  '1234','synthetic-supplier-order',1500,'{"carrier":"USPS","tracking":"SYNTHETIC"}')$$,
+  'Reconcile an existing supplier cost and tracking even when payment was refunded');
+SELECT lives_ok($$SELECT public.commerce_record_printify_settlement(
+  current_setting('test.physical_fulfillment')::uuid,current_setting('test.commerce_org_a')::uuid,
+  '1234','synthetic-supplier-order',1500,'{"carrier":"USPS","tracking":"SYNTHETIC"}')$$,
+  'Supplier synchronization does not duplicate the cost or shipment');
+RESET ROLE;
+SELECT is((SELECT count(*) FROM public.commerce_shipments WHERE fulfillment_id=current_setting('test.physical_fulfillment')::uuid),
+  1::bigint,'Only one supplier shipment is recorded');
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub',current_setting('test.commerce_member'),true);
+SELECT is(public.consumer_portal('read','{}')->'programs'->0->>'balance','0','Full refund reverses all remaining points');
+SELECT is(public.consumer_portal('read','{}')->'programs'->0->'orders'->0->>'status','refunded','Full refund remains in history');
+SELECT set_config('request.jwt.claim.sub',current_setting('test.commerce_owner'),true);
+SELECT is((SELECT count(*) FROM jsonb_array_elements(public.financial_report(current_setting('test.physical_slug'),
+  current_date,current_date)->'rows') r WHERE r->>'state'='test' AND r->>'kind' IN ('commerce','refund','fee','supplier')),
+  5::bigint,'Payment, supplier cost, fee and two refunds appear only as test transactions');
+RESET ROLE;
+
 SELECT * FROM finish();
 
 ROLLBACK;

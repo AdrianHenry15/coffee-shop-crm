@@ -10,7 +10,7 @@ Configure the web process with the local URL `http://127.0.0.1:54421`, the local
 
 An owner or administrator can create a storefront, activate it and add a published Catalog product. Add draft variants with the exact brand used by the website connection. Enter prices in USD cents. Map a supplier before publishing print-on-demand variants. Digital variants require a ready asset. Activate a storefront and explicitly publish the product to make eligible variants available to its scoped feed.
 
-The physical checkout preview simulates a shipment using the variant price and quantity. Shipping and tax are outside the preview. Actual orders show their payment and fulfillment history. Linking a CRM customer is optional.
+The shipment simulation is separate from physical Stripe test checkout. Verified orders show their payment and fulfillment history. Linking a CRM customer is optional.
 
 The existing digital checkout uses test-mode Stripe and signed payment events. Downloads require a confirmed order, verified buyer email, active merchant consent, a valid entitlement and the delivery switch. Keep these integrations disabled until approved.
 
@@ -48,6 +48,52 @@ Financials lists verified test checkout payments by payment date. Website Manage
 
 Third Generation Studios, Molly’s Specialty Sweets and Anjin Iso can use the existing scoped product and perks feeds with their own website connection and storefront. Keep the read bearer key in the site’s server environment. Link users to `/perks?merchant=<merchant-slug>` for enrollment. The checkout credential is separate and currently binds a single test organization and storefront per CRM environment. Sites calling checkout must validate their own shopper inputs, issue a stable UUID for each checkout attempt, and preserve it when retrying the same request. A successful API response opens Stripe-hosted test checkout. Use the signed webhook to record payment outcomes.
 
-This milestone still requires dedicated test Stripe credentials and redirects, a signed test webhook endpoint, approved storefront and website scopes, and ready digital assets for end-to-end partner testing. Physical checkout, tax and shipping quotes, supplier submission and payment refund and fee synchronization require additional implementation. Leave live checkout inactive.
+This milestone still requires dedicated test Stripe credentials and redirects, a signed test webhook endpoint, approved storefront and website scopes, and ready digital assets for end-to-end partner testing. The continuation below covers physical checkout, configured rates and provider reconciliation. Supplier submission remains disabled.
 
 To roll back the application, revert the sprint commit and disable the Stripe expiry event subscription if needed. Preserve provider events, cancelled order history and financial records.
+
+## COFFEE-SPRINT-002 physical checkout and transaction lifecycle
+
+### Activate a US test storefront
+
+1. Create and activate a storefront, publish the Catalog product, and publish an available USD manual or print-on-demand variant. In Commerce → Manage store, configure a flat shipping charge in cents and an explicit tax rate in basis points for each supported destination state or territory. Decide whether each rate taxes shipping. Use these rates only where the business has approved a single applicable rate for the entire destination. The interface does not validate address deliverability or resolve special local tax jurisdictions. Leave unsupported destinations unconfigured. An explicit zero rate is supported and requires the same configuration as any other rate.
+2. Set `COMMERCE_CHECKOUT_ORGANIZATION_ID`, `COMMERCE_CHECKOUT_STOREFRONT_ID`, `COMMERCE_CHECKOUT_API_KEY_HASH`, and the dedicated `COMMERCE_STRIPE_TEST_ACCOUNT_ID` and `COMMERCE_STRIPE_TEST_SECRET_KEY`. Configure `COMMERCE_STRIPE_SUCCESS_URL`, `COMMERCE_STRIPE_CANCEL_URL` and `COMMERCE_STRIPE_TEST_WEBHOOK_SECRET`. The account ID must match the account returned by Stripe. Use an HTTPS redirect or localhost in an isolated test.
+3. Set `COMMERCE_PAYMENT_ENVIRONMENT=test`, `COMMERCE_STRIPE_ENABLED=true`, `COMMERCE_STRIPE_WEBHOOK_ENABLED=true`, `COMMERCE_CHECKOUT_ENABLED=true`, and `COMMERCE_PHYSICAL_CHECKOUT_ENABLED=true`. Physical checkout stays unavailable without its separate switch. The checkout and webhook reject every non-test environment. Live activation would require a separate approved provider and database release, authenticated live webhook configuration, verified registration and tax rates, and an explicit review of financial and supplier operations before changing the environment. Setting the environment to live now disables both checkout and reconciliation.
+4. Configure Stripe to send `checkout.session.completed`, `checkout.session.expired`, `refund.created`, `refund.updated`, and `charge.updated` to `/api/commerce/v1/webhooks/stripe`. Separate Stripe credentials used by SaaS billing. Keep both the checkout bearer credential and all provider keys on the server.
+
+### Partner checkout contract
+
+Use one scoped server connection per CRM environment. Third Generation Studios, Molly’s Specialty Sweets and Anjin Iso can use the same flow with separately configured storefront scopes. Send JSON to `POST /api/commerce/v1/checkout`. Digital checkout retains the existing four fields. For a physical quote send:
+
+```json
+{
+  "variantId": "11111111-1111-4111-8111-111111111111",
+  "quantity": 1,
+  "customerEmail": "buyer@example.invalid",
+  "idempotencyKey": "22222222-2222-4222-8222-222222222222",
+  "address": {
+    "name": "Test Buyer",
+    "line1": "1 Test Street",
+    "line2": "",
+    "city": "Test City",
+    "region": "CA",
+    "postalCode": "90001",
+    "country": "US"
+  },
+  "quoteOnly": true
+}
+```
+
+Present `quote.subtotalCents`, `quote.shippingCents`, `quote.taxCents` and `quote.totalCents` for acceptance. Remove `quoteOnly` and send the accepted `quote` object with the same address and attempt UUID. A changed amount returns HTTP 409 with `status: "quote_changed"` and a fresh quote. Obtain acceptance again before submitting. HTTP 422 with `status: "destination_unavailable"` means shipping and tax have not been configured for that destination. The server resolves the current published price, currency, rates, tenant scope and availability before reservation. Retrying an already reserved physical attempt requires the same normalized address and accepted quote. Redirect only to the returned Stripe-hosted URL. Await the verified webhook for payment confirmation.
+
+### Fulfillment and Printify integration
+
+Add an active Printify shop using its numeric shop ID. Map the published or draft print-on-demand variant to the Printify product ID and numeric variant ID. Supply unit cost in USD for the estimate shown in the preparation file. Confirmed test payments create a pending physical fulfillment with the mapping and address from checkout. Open Orders & fulfillment to record carrier, tracking and delivery. The consumer sees order and shipment status only after consenting to purchases matched to their verified email.
+
+For Printify, download the private order preparation JSON. Review the recipient, address, line items and delivery method with the merchant. The file carries the stable fulfillment UUID as `external_id`. Keep it private. The application has no submit or send-to-production action. For optional read-only import of an existing fulfilled Printify order, set `COMMERCE_PRINTIFY_READ_ENABLED=true`, `COMMERCE_PRINTIFY_READ_TOKEN` with order-read access, and `COMMERCE_PRINTIFY_USD_SHOP_ID` to the configured USD shop. The sync verifies the external fulfillment ID and the exact product, variant and quantity. Verified product, shipping and tax costs appear in Financials. A single provider shipment can populate tracking when there is no recorded shipment. For orders returned with multiple shipments, the cost can sync and tracking is handled manually.
+
+### Refunds, fees and rewards
+
+Only retrieved successful Stripe refunds matching the stored payment and dedicated account enter the refund ledger. Partial refunds reduce purchase and referral credits in proportion to the total charge refunded. A full refund cancels unshipped fulfillment and revokes digital entitlements. Existing signed download links expire on their original short lifetime. Spent credits that are later reversed reduce future available points, and the issuance budget remains a lifetime cap. Test charges, verified fees, refunds and Printify costs appear as test transactions. They are excluded from actual operating results. Provider synchronization does not initiate refunds, charge cards, create supplier orders, or change CRM customer associations.
+
+For rollout, apply the migrations to an isolated database and test with synthetic buyer data, mocked provider responses and approved test credentials. To roll back application changes, disable checkout and Printify reads and revert the application code. Disable the refund and fee webhook subscriptions only after reviewing pending event delivery. Retain settlement records, purchase snapshots and original ledger entries.

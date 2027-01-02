@@ -2,11 +2,42 @@ import type { CreatePaymentSessionInput, PaymentSessionResult } from "../provide
 import type { CommercePaymentProvider } from "../providers/payment-provider"
 import type { CommerceCheckoutScope } from "./checkout-auth"
 
+export type ShippingAddress = Readonly<{
+  name: string
+  line1: string
+  line2: string
+  city: string
+  region: string
+  postalCode: string
+  country: "US"
+}>
+
+export type CheckoutQuote = Readonly<{
+  subtotalCents: number
+  shippingCents: number
+  taxCents: number
+  totalCents: number
+}>
+
+export class CheckoutDestinationUnavailable extends Error {}
+
+export class CheckoutQuoteChanged extends Error {
+  readonly quote: CheckoutQuote
+
+  constructor(quote: CheckoutQuote) {
+    super("Checkout quote changed")
+    this.quote = quote
+  }
+}
+
 export type CheckoutRequest = Readonly<{
   variantId: string
   quantity: number
   customerEmail: string
   idempotencyKey: string
+  address?: ShippingAddress
+  quote?: CheckoutQuote
+  quoteOnly?: true
 }>
 
 export type CheckoutReservation = Readonly<{
@@ -45,6 +76,8 @@ export interface CheckoutRepository {
 }
 
 export type CheckoutResult =
+  | { status: "quote_changed"; quote: CheckoutQuote }
+  | { status: "destination_unavailable" }
   | {
       status: "created"
       orderId: string
@@ -112,7 +145,9 @@ export async function executeCommerceCheckout(
 
   try {
     reservation = await repository.prepare(scope, request)
-  } catch {
+  } catch (error) {
+    if (error instanceof CheckoutQuoteChanged) return { status: "quote_changed", quote: error.quote }
+    if (error instanceof CheckoutDestinationUnavailable) return { status: "destination_unavailable" }
     return { status: "unavailable" }
   }
 

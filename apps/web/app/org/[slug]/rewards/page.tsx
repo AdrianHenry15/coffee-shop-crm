@@ -41,7 +41,7 @@ export default async function Rewards({ params, searchParams }: {
       <label>Referral bonus<input type="number" name="referral" required min={0} max={100000} defaultValue={program?.referral_points ?? 0} /></label>
       <label>Expiry in days<input type="number" name="days" placeholder="Never" min={1} max={3650} defaultValue={program?.expiry_days ?? ""} /></label>
       <OptionalHint label="How the points budget works">
-        The budget caps lifetime points issued by your program. Qualifying claims and referral bonuses draw from it.
+        The budget caps lifetime points issued by your program. Refunds reduce available points without restoring the issuance budget.
       </OptionalHint>
       <p>Expiry applies to future credits. A zero budget still allows free perks.</p>
       <Submit value="program">Save program</Submit>

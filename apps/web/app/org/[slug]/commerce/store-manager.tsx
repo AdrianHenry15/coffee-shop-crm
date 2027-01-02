@@ -8,11 +8,12 @@ import { Panel, Submit } from "@/app/components/commercial/panel"
 import { Empty, Status } from "@/app/components/commercial/pieces"
 import { ProductCarousel } from "@/app/components/crm/product-carousel"
 import { fields, session } from "@/app/lib/commercial"
+import { printifyReadConfig, synchronizePrintifyOrder } from "@/app/lib/commerce/server/printify-sync"
 import { safeImage } from "@/app/lib/commerce/mockup"
 import { dollars, shortDate, toCents } from "@/app/lib/money"
 import { ProductPhoto } from "./product-photo"
 
-type Choice = { id: string; name: string; status: string }
+type Choice = { id: string; name: string; status: string; provider?: string }
 type Variant = Choice & {
   sku: string
   priceCents: number
@@ -20,14 +21,18 @@ type Variant = Choice & {
   attributes: { brand?: string; supplierSku?: string; supplierAvailable?: boolean; mockupUrls?: string[] }
 }
 export type Product = Choice & { storefront: string; variants: Variant[] }
+type DestinationRate = { storefront_id: string; region: string; shipping_cents: number; tax_basis_points: number; tax_shipping: boolean }
 type StoreData = {
   stores: Choice[]
   catalog: Choice[]
   suppliers: Choice[]
+  mappingVariants: (Choice & { type: string })[]
   customers: Choice[]
   orders: {
     id: string; email: string; date: string; status: string; total: number; customer: string | null
-    items: { id: string; sku: string; quantity: number; type: string; fulfillment: string; shipping: string; tracking: string }[]
+    subtotal: number; shipping: number; tax: number; refunded?: number
+    address?: { name: string; line1: string; line2: string; city: string; region: string; postalCode: string }
+    items: { supplierShop?: string; fulfillmentId: string | null; carrier?: string; id: string; sku: string; quantity: number; type: string; fulfillment: string; shipping: string; tracking: string }[]
   }[]
 }
 type Simulation = {
@@ -152,14 +157,13 @@ function Preview({ tests, change }: { tests: Simulation; change: Change }) {
   </Panel>
 }
 
-export function StoreManager({ slug, products, store, simulation, connections }: {
-  slug: string; products: Product[]; store: Json; simulation: Json
+export function StoreManager({ slug, organizationId, products, store, simulation, rates, connections }: {
+  slug: string; organizationId: string; products: Product[]; store: Json; simulation: Json; rates: Json
   connections: { id: string; name: string; enabled: boolean }[] | null
 }) {
-  const { stores, catalog, suppliers, customers, orders } = store as unknown as StoreData
+  const { stores, catalog, suppliers, customers, orders, mappingVariants } = store as unknown as StoreData
+  const printifyShop = printifyReadConfig(organizationId)?.shopRef
   const tests = simulation as unknown as Simulation | null
-  const variants = products.filter(p => p.status === "draft").flatMap(p =>
-    p.variants.filter(v => v.status === "draft").map(v => ({ ...v, name: p.name + " / " + v.name })))
 
   async function change(form: FormData) {
     "use server"
@@ -173,6 +177,22 @@ export function StoreManager({ slug, products, store, simulation, connections }:
         p_slug: slug, p_variant_id: values.variantId, p_price_cents: Number(cents),
       })
       redirect(target + (error || !data ? "?failed=1" : ""))
+    }
+    if (values.operation === "destination-save" || values.operation === "destination-remove") {
+      const { error } = await client.rpc("commerce_destination_rates", {
+        p_slug: slug, p_data: { ...values, shipping: values.shippingCents, operation: values.operation === "destination-save" ? "save" : "remove" },
+      })
+      redirect(target + (error ? "?failed=1" : ""))
+    }
+    if (values.operation === "printify-sync") {
+      const synced = await synchronizePrintifyOrder(slug, values.id, values.orderRef)
+      redirect(target + (synced ? "" : "?failed=1"))
+    }
+    if (values.operation === "shipped" || values.operation === "delivered") {
+      const { error } = await client.rpc("commerce_fulfillment_action", {
+        p_slug: slug, p_id: values.id, p_action: values.operation, p_data: values,
+      })
+      redirect(target + (error ? "?failed=1" : ""))
     }
     const { error } = values.shipping
       ? await client.rpc("commercial_shipping", {
@@ -211,6 +231,27 @@ export function StoreManager({ slug, products, store, simulation, connections }:
               <label>Published catalog product<select name="catalog">{options(catalog)}</select></label>
               <Submit value="product">Add draft product</Submit>
             </form> : <p>Publish a product in Catalog before adding it here.</p>}
+            <h3>US shipping and tax</h3>
+            <OptionalHint label="How rates are applied">
+              Each configured destination uses a flat USD shipping charge and an explicit tax rate.
+              Only configure states or territories where a single rate is appropriate for this storefront.
+            </OptionalHint>
+            {((rates ?? []) as unknown as DestinationRate[]).filter(rate => rate.storefront_id === s.id).map(rate =>
+              <form action={change} className="cx-between" key={rate.region}>
+                <input type="hidden" name="storefront" value={s.id} />
+                <input type="hidden" name="region" value={rate.region} />
+                <span>{rate.region} · {dollars(rate.shipping_cents)} shipping · {rate.tax_basis_points / 100}% tax{rate.tax_shipping ? " including shipping" : ""}</span>
+                <Submit value="destination-remove">Remove {rate.region}</Submit>
+              </form>)}
+            <form action={change} className="cx-form">
+              <input type="hidden" name="storefront" value={s.id} />
+              <label>Destination state or territory<input name="region" required pattern="[A-Za-z]{2}" maxLength={2} placeholder="CA" /></label>
+              <label>Flat shipping (cents)<input name="shippingCents" type="number" min={0} max={100000} required /></label>
+              <label>Tax rate (basis points)<input name="tax" type="number" min={0} max={2000} required /></label>
+              <p>Enter 825 for 8.25%. Enter zero only for an explicitly approved zero rate.</p>
+              <label><input type="checkbox" name="taxShipping" /> Apply tax to shipping</label>
+              <Submit value="destination-save">Save destination rate</Submit>
+            </form>
             <Link className="cx-link" href={"/org/" + slug + "/catalog"}>Open Catalog</Link>
           </Panel>}
         </article>)}
@@ -232,9 +273,35 @@ export function StoreManager({ slug, products, store, simulation, connections }:
           <Panel title="Order details" label="View order" secondary>
             <div className="cx-between"><strong>{o.email}</strong><Status value={o.status} /></div>
             <p>{shortDate(o.date)} · {dollars(o.total)}</p>
+            {!!o.refunded && <p>Refunded {dollars(o.refunded)}</p>}
+            {o.address && <>
+              <p>Merchandise {dollars(o.subtotal)} · Shipping {dollars(o.shipping)} · Tax {dollars(o.tax)}</p>
+              <p>{o.address.name}<br />{o.address.line1} {o.address.line2}<br />
+                {o.address.city}, {o.address.region} {o.address.postalCode}</p>
+            </>}
             {o.items?.map(i => <div key={i.id} className="cx-row">
               <strong>{i.quantity} × {i.sku}</strong>
-              <p>{i.type.replaceAll("_"," ")} · {i.fulfillment || "Unassigned"} {i.shipping} {i.tracking}</p>
+              <p>{i.type.replaceAll("_"," ")} · {i.shipping || i.fulfillment || "Unassigned"} {i.carrier} {i.tracking}</p>
+              {printifyShop && i.supplierShop === printifyShop && i.fulfillmentId && i.type === "print_on_demand" && <form action={change} className="cx-form">
+                <input type="hidden" name="id" value={i.fulfillmentId} />
+                <label>Existing fulfilled Printify order ID<input name="orderRef" required maxLength={100} /></label>
+                <Submit value="printify-sync">Sync cost and tracking</Submit>
+              </form>}
+              {i.fulfillmentId && i.fulfillment === "pending" && <>
+                {i.type === "print_on_demand" && !i.shipping && <a className="cx-link" href={
+                  "/org/" + slug + "/commerce/preparation/" + i.fulfillmentId
+                }>Download Printify order details</a>}
+                {!i.shipping && <form action={change} className="cx-form">
+                  <input type="hidden" name="id" value={i.fulfillmentId} />
+                  <label>Carrier<input name="carrier" maxLength={100} required /></label>
+                  <label>Tracking number<input name="tracking" maxLength={255} required /></label>
+                  <Submit value="shipped">Record shipment</Submit>
+                </form>}
+                {i.shipping === "shipped" && <form action={change} className="cx-form">
+                  <input type="hidden" name="id" value={i.fulfillmentId} />
+                  <Submit value="delivered">Record delivery</Submit>
+                </form>}
+              </>}
             </div>)}
             <form action={change} className="cx-form">
               <input type="hidden" name="id" value={o.id} />
@@ -255,24 +322,29 @@ export function StoreManager({ slug, products, store, simulation, connections }:
           <Panel tourTarget="commerce-supplier" label={<><Plus size={16} /> Add supplier</>} title="Add supplier" secondary>
             <form action={change} className="cx-form">
               <label>Supplier name<input required name="name" maxLength={200} /></label>
-              <label>Account reference<input required name="account" maxLength={255} /></label>
+              <label>Provider<select name="provider"><option value="manual">Manual</option><option value="printify">Printify</option></select></label>
+              <label>Account reference or Printify shop ID<input required name="account" maxLength={255} /></label>
               <Submit value="supplier">Save supplier</Submit>
             </form>
           </Panel>
         </div>
-        {suppliers.map(s => <div className="cx-row cx-between" key={s.id}>
+        {suppliers.map(s => {
+          const variants = mappingVariants.filter(variant =>
+            s.provider === "printify" ? variant.type === "print_on_demand" : variant.status === "draft")
+          return <div className="cx-row cx-between" key={s.id}>
           <div className="cx-actions"><span className="cx-symbol"><Truck size={20} /></span><strong>{s.name}</strong></div>
           {variants.length > 0 && <Panel label="Map variant" title={"Map variant to " + s.name} secondary>
             <form action={change} className="cx-form">
               <input type="hidden" name="supplier" value={s.id} />
-              <label>Draft variant<select name="id">{options(variants)}</select></label>
+              <label>Variant<select name="id">{options(variants)}</select></label>
               <label>Supplier product ID<input required name="product" maxLength={255} /></label>
               <label>Supplier variant ID<input required name="variant" maxLength={255} /></label>
               <label>Unit cost (USD)<input required type="number" name="amount" min={0} step=".01" /></label>
               <Submit value="mapping">Save mapping</Submit>
             </form>
           </Panel>}
-        </div>)}
+        </div>
+        })}
         {!suppliers.length && <Empty icon={Truck} title="No suppliers yet"><p>Add a supplier to map draft variants and costs.</p></Empty>}
       </section>
       <section className="cx-card cx-stack">

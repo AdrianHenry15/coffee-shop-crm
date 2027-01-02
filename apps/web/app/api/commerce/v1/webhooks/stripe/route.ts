@@ -6,6 +6,8 @@ import { createAdminClient } from "@/app/lib/supabase/admin"
 import { isCommerceUuid } from "@/app/lib/commerce/validation"
 import { validateCommerceStripeTestConfig } from "@/app/lib/commerce/providers/stripe-test-config"
 
+import { stripeReference, verifiedStripeFee, verifiedStripeRefund, type StripeSettlement } from "@/app/lib/commerce/providers/stripe-settlement"
+
 export const runtime = "nodejs"
 
 function reply(status: number, result: string) {
@@ -22,6 +24,7 @@ function reply(status: number, result: string) {
 
 export async function POST(request: Request) {
   if (
+    (process.env.COMMERCE_PAYMENT_ENVIRONMENT ?? "test") !== "test" ||
     process.env.COMMERCE_STRIPE_ENABLED !== "true" ||
     process.env.COMMERCE_STRIPE_WEBHOOK_ENABLED !== "true"
   ) {
@@ -104,38 +107,46 @@ export async function POST(request: Request) {
       return reply(400, "invalid_environment")
     }
 
-    if (event.type !== "checkout.session.completed" && event.type !== "checkout.session.expired") {
-      return reply(200, "ignored")
-    }
+    const checkoutEvent = event.type === "checkout.session.completed" || event.type === "checkout.session.expired"
+    const refundEvent = event.type === "refund.created" || event.type === "refund.updated"
+    const feeEvent = event.type === "charge.updated"
+    if (!checkoutEvent && !refundEvent && !feeEvent) return reply(200, "ignored")
 
-    const incoming = event.data.object
-
-    if (
-      incoming.metadata?.application !== "coffeeshop_commerce"
-    ) {
-      return reply(200, "ignored")
-    }
-
-    if (event.account && event.account !== accountRef) {
-      return reply(400, "invalid_account")
-    }
+    if (event.account && event.account !== accountRef) return reply(400, "invalid_account")
 
     const account = await stripe.accounts.retrieve(null)
+    if (account.id !== accountRef) return reply(503, "unavailable")
 
-    if (account.id !== accountRef) {
-      return reply(503, "unavailable")
+    let sessionRef: string
+    let refund: Stripe.Refund | undefined
+    if (checkoutEvent) {
+      const incoming = event.data.object as Stripe.Checkout.Session
+      if (incoming.metadata?.application !== "coffeeshop_commerce") return reply(200, "ignored")
+      sessionRef = incoming.id
+    } else {
+      if (event.type === "refund.created" || event.type === "refund.updated") {
+        refund = await stripe.refunds.retrieve(event.data.object.id)
+        if (refund.id !== event.data.object.id) return reply(409, "reconciliation_required")
+        if (refund.status !== "succeeded") return reply(200, "ignored")
+      }
+      const paymentRef = stripeReference((refund ?? event.data.object as Stripe.Charge).payment_intent)
+      if (!paymentRef) return reply(200, "ignored")
+      const sessions = await stripe.checkout.sessions.list({ payment_intent: paymentRef, limit: 10 })
+      const related = sessions.data.find(session => session.metadata?.application === "coffeeshop_commerce")
+      if (!related) return reply(200, "ignored")
+      sessionRef = related.id
     }
 
     const expired = event.type === "checkout.session.expired"
-    const session = await stripe.checkout.sessions.retrieve(
-      incoming.id,
-      { expand: ["payment_intent"] },
-    )
+    const session = await stripe.checkout.sessions.retrieve(sessionRef, {
+      expand: ["payment_intent.latest_charge.balance_transaction"],
+    })
 
     const metadata = session.metadata
     const payment = session.payment_intent
 
     if (
+      session.id !== sessionRef ||
       session.livemode !== false ||
       !session.id.startsWith("cs_test_") ||
       session.mode !== "payment" ||
@@ -187,6 +198,35 @@ export async function POST(request: Request) {
       return reply(409, "reconciliation_required")
     }
 
+    const recordSettlement = async (entry: StripeSettlement) => {
+      const { error } = await admin.rpc("commerce_record_stripe_settlement", {
+        p_organization_id: args.p_organization_id,
+        p_order_id: args.p_order_id,
+        p_account_ref: accountRef,
+        p_payment_ref: payment.id,
+        p_kind: entry.kind,
+        p_reference: entry.reference,
+        p_cents: entry.amountCents,
+        p_occurred_at: entry.occurredAt,
+      })
+      if (error) throw new Error("Stripe settlement requires reconciliation")
+    }
+    const charge = payment.latest_charge
+    const fee = charge && typeof charge !== "string" ? verifiedStripeFee(charge, payment) : null
+    if (refund) {
+      const entry = verifiedStripeRefund(refund, payment)
+      if (!entry) return reply(409, "reconciliation_required")
+      await recordSettlement(entry)
+      return reply(200, "refunded")
+    }
+    if (event.type === "charge.updated") {
+      if (!charge || typeof charge === "string" || charge.id !== event.data.object.id || !fee) {
+        return reply(200, "ignored")
+      }
+      await recordSettlement(fee)
+      return reply(200, "fee_recorded")
+    }
+
     const { data, error } = await admin.rpc("commerce_confirm_stripe_payment", {
       ...args,
       p_payment_ref: payment.id,
@@ -204,6 +244,7 @@ export async function POST(request: Request) {
       return reply(503, "reconciliation_required")
     }
 
+    if (fee) await recordSettlement(fee)
     return reply(200, String(data.status))
   } catch {
     return reply(503, "unavailable")

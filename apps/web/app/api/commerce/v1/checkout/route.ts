@@ -3,10 +3,10 @@ import { NextResponse } from "next/server"
 import { isCommerceUuid } from "@/app/lib/commerce/validation"
 import { authorizeCommerceCheckout } from "@/app/lib/commerce/server/checkout-auth"
 import { readCheckoutBody } from "@/app/lib/commerce/server/checkout-body"
-import { parseCheckoutRequest } from "@/app/lib/commerce/server/checkout-request"
+import { parseCheckoutRequest, parseCheckoutQuote } from "@/app/lib/commerce/server/checkout-request"
 import { consumeCheckoutAttempt } from "@/app/lib/commerce/server/checkout-rate-limit"
-import { createCheckoutRepository } from "@/app/lib/commerce/server/checkout-repository"
-import { executeCommerceCheckout } from "@/app/lib/commerce/server/checkout-service"
+import { createCheckoutRepository, readPhysicalCheckout } from "@/app/lib/commerce/server/checkout-repository"
+import { CheckoutDestinationUnavailable, executeCommerceCheckout } from "@/app/lib/commerce/server/checkout-service"
 import { createStripeCommerceProvider } from "@/app/lib/commerce/providers/stripe-commerce-server"
 
 export const runtime = "nodejs"
@@ -65,6 +65,15 @@ export async function POST(request: Request) {
       })
     }
 
+    if (checkout.address && process.env.COMMERCE_PHYSICAL_CHECKOUT_ENABLED !== "true") {
+      return reply(503, { status: "physical_checkout_disabled" })
+    }
+
+    if (checkout.quoteOnly) {
+      const quote = parseCheckoutQuote(await readPhysicalCheckout(scope, checkout))
+      return quote ? reply(200, { status: "quoted", quote }) : reply(503, { status: "unavailable" })
+    }
+
     const repository = createCheckoutRepository()
     const provider = await createStripeCommerceProvider()
 
@@ -82,16 +91,21 @@ export async function POST(request: Request) {
       case "existing":
         return reply(200, result)
 
+      case "quote_changed":
       case "uncertain":
         return reply(409, result)
 
       case "rejected":
         return reply(409, result)
 
+      case "destination_unavailable":
+        return reply(422, result)
+
       case "unavailable":
         return reply(503, result)
     }
-  } catch {
+  } catch (error) {
+    if (error instanceof CheckoutDestinationUnavailable) return reply(422, { status: "destination_unavailable" })
     return reply(503, {
       status: "unavailable",
     })

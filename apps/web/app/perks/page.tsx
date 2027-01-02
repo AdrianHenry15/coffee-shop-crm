@@ -27,8 +27,9 @@ type Portal = {
   programs: {
     slug: string; name: string; code: string; balance: number
     offers: { id: string; title: string; cost: number; ends: string; purchase_required: boolean }[]
-    orders: { id: string; date: string; total: number; status: "confirmed" | "cancelled"; claimed: boolean }[]
-    history: { title: string; date: string; expires: string | null; points: number }[]
+    orders: { id: string; date: string; total: number; status: "confirmed" | "cancelled" | "partially_refunded" | "refunded"; claimed: boolean;
+      refunded: number; shipping: string | null; carrier: string | null; tracking: string | null }[]
+    history: { title: string; date: string; expires: string | null; points: number; kind: "credit" | "redemption" | "reversal" }[]
   }[]
 }
 
@@ -120,7 +121,11 @@ function MerchantCard({ merchant }: { merchant: Merchant }) {
         {merchant.orders.map(order => <form key={order.id} action={save} className="cx-form cx-row">
           <input type="hidden" name="slug" value={merchant.slug} /><input type="hidden" name="id" value={order.id} />
           <div className="cx-between"><span>{shortDate(order.date)}</span><strong>{dollars(order.total)}</strong></div>
-          {order.status === "cancelled" ? <Status value="Checkout expired" /> : <>
+          {order.refunded > 0 && <p>Refunded {dollars(order.refunded)}</p>}
+          {order.shipping && <p className="capitalize">{order.shipping} · {order.carrier} {order.tracking}</p>}
+          {order.status === "cancelled" && <Status value="Checkout expired" />}
+          {order.status === "refunded" && <Status value="Fully refunded" />}
+          {(order.status === "confirmed" || order.status === "partially_refunded") && <>
             <Downloads order={order.id} />
             {order.claimed ? <Status value="Points claimed" /> : <Submit value="earn">Claim points</Submit>}
           </>}
@@ -151,7 +156,7 @@ function Offers({ programs }: { programs: Merchant[] }) {
       <p>{programs.length ? "New offers from your businesses will appear here." : "Join a business to see its perks and rewards."}</p>
     </Empty></div> : <div className="cx-grid">
       {available.map(({ merchant, offer }) => {
-        const needsPurchase = offer.purchase_required && !merchant.orders.some(order => order.status === "confirmed")
+        const needsPurchase = offer.purchase_required && !merchant.orders.some(order => (order.status === "confirmed" || order.status === "partially_refunded"))
         const missing = offer.cost - merchant.balance
         return <form action={save} key={offer.id} className="cx-tile cx-stack">
           <input type="hidden" name="slug" value={merchant.slug} /><input type="hidden" name="id" value={offer.id} />
@@ -166,13 +171,13 @@ function Offers({ programs }: { programs: Merchant[] }) {
     </div>}
     <section className="cx-card cx-stack">
       <h2>Redemption history</h2>
-      {programs.flatMap(merchant => merchant.history.filter(entry => entry.points <= 0)
+      {programs.flatMap(merchant => merchant.history.filter(entry => entry.kind === "redemption")
         .map(entry => ({...entry, merchant: merchant.name}))).sort((a,b) => b.date.localeCompare(a.date))
         .map((entry,index) => <article key={index} className="cx-row cx-between">
           <div><h3>{entry.title}</h3><p>{entry.merchant} · {shortDate(entry.date)}</p></div>
           <strong>{entry.points ? -entry.points + " points" : "Free perk"}</strong>
         </article>)}
-      {!programs.some(p => p.history.some(h => h.points <= 0)) && <p>No redemptions yet.</p>}
+      {!programs.some(p => p.history.some(h => h.kind === "redemption")) && <p>No redemptions yet.</p>}
     </section>
   </>
 }
@@ -272,7 +277,7 @@ export default async function Perks({ searchParams }: {
       </section>}
       <OptionalHint label="Which purchases can earn points?">
         Join the merchant and consent to matching confirmed test purchases to your verified email. Claim eligible
-        purchases from the merchant’s Wallet details. Receipt uploads do not earn points.
+        purchases from the merchant’s Wallet details. Refunds reduce the points earned. Receipt uploads do not earn points.
       </OptionalHint>
       <div className="cx-pair cx-wallet-links">
         <Link className="cx-tile cx-between" href="/perks?view=offers">

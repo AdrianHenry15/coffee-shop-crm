@@ -16,6 +16,7 @@ export function authorizeCommerceCheckout(
   isCommerceUuid: (value: unknown) => value is string,
 ): CheckoutAuthorization {
   if (
+    (env.COMMERCE_PAYMENT_ENVIRONMENT ?? "test") !== "test" ||
     env.COMMERCE_CHECKOUT_ENABLED !== "true" ||
     env.COMMERCE_STRIPE_ENABLED !== "true"
   ) {
