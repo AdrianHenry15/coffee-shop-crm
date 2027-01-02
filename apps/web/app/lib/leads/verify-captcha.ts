@@ -1,15 +1,11 @@
 import "server-only"
 
-import { getAuthConfig } from "@/app/lib/auth/config"
-
-export async function verifyLeadCaptcha(token: string): Promise<boolean> {
+export async function verifyLeadCaptcha(token: string, expectedHostname: string): Promise<boolean> {
   const secret = process.env.TURNSTILE_SECRET_KEY
 
   if (!secret) {
     throw new Error("Missing public lead CAPTCHA configuration.")
   }
-
-  const expectedHostname = new URL(getAuthConfig().siteUrl).hostname
 
   const response = await fetch(
     "https://challenges.cloudflare.com/turnstile/v0/siteverify",

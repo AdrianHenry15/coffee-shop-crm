@@ -1,3 +1,6 @@
+import { StorefrontConnections, type StorefrontAccess } from "./storefront-connections"
+import { manageStorefrontConnection } from "./storefront-actions"
+import { stripeTestSetupMessage } from "@/app/lib/commerce/providers/stripe-test-accounts"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { getCatalogAccess } from "@/app/lib/catalog/access"
@@ -31,6 +34,16 @@ export default async function WebsiteConnectionsPage({
     throw new Error("Unable to load website connections.")
   }
 
+  const { data: access, error: accessError } = await supabase.rpc("commerce_manage_website_connection", {
+    p_slug: slug, p_action: "read", p_data: {},
+  })
+  const storefrontAccess = access as unknown as {
+    connections: StorefrontAccess[]
+    stores: { id: string; name: string; status: string }[]
+  } | null
+  const setup = Object.fromEntries((storefrontAccess?.connections ?? []).map(connection =>
+    [connection.id, stripeTestSetupMessage(connection.providerAccount)]))
+
   return (
     <div className="max-w-3xl space-y-8">
       <header className="space-y-3">
@@ -62,6 +75,13 @@ export default async function WebsiteConnectionsPage({
         onRotate={rotateWebsiteConnectionKey.bind(null, slug)}
         onDelete={deleteWebsiteConnection.bind(null, slug)}
       />
+      {accessError || !storefrontAccess ? (
+        <p role="alert" className="text-sm text-destructive">Storefront settings are unavailable. Check that the workspace has active Commerce access.</p>
+      ) : (
+        <StorefrontConnections {...storefrontAccess} setup={setup}
+          physicalEnabled={process.env.COMMERCE_PHYSICAL_CHECKOUT_ENABLED === "true"}
+          manage={manageStorefrontConnection.bind(null, slug)} slug={slug} />
+      )}
     </div>
   )
 }

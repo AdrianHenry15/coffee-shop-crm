@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation"
 import { requestEmailChange } from "./email-actions"
 import type { AccountActionResult } from "./actions"
 import { AuthCaptcha } from "../components/auth/auth-captcha"
+import { InteractiveForm } from "@/app/components/auth/interactive-form"
+import { PasswordInput } from "@/app/components/auth/password-input"
 
 const inputClass =
   "w-full rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground outline-none placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:opacity-50"
@@ -46,7 +48,7 @@ export function EmailChangeForm({ currentEmail }: { currentEmail: string }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <InteractiveForm onSubmit={handleSubmit} className="space-y-5">
       <p className="text-sm leading-6 text-muted">
         Your current login email is{" "}
         <span className="wrap-break-word font-medium text-foreground">
@@ -101,10 +103,10 @@ export function EmailChangeForm({ currentEmail }: { currentEmail: string }) {
             Current password
           </label>
 
-          <input
+          <PasswordInput
+            fieldLabel="current password"
             id="currentPassword"
             name="currentPassword"
-            type="password"
             autoComplete="current-password"
             required
             maxLength={128}
@@ -131,6 +133,6 @@ export function EmailChangeForm({ currentEmail }: { currentEmail: string }) {
         className="rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
         {pending ? "Sending confirmations..." : "Request email change"}
       </button>
-    </form>
+    </InteractiveForm>
   )
 }

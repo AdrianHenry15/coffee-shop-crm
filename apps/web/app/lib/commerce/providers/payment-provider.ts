@@ -7,6 +7,11 @@ import type {
 export interface CommercePaymentProvider {
   readonly provider: string
 
+  getOpenPaymentSession?(
+    input: CreatePaymentSessionInput,
+    providerSessionRef: string,
+  ): Promise<CommerceProviderResult<PaymentSessionResult>>
+
   createPaymentSession(
     input: CreatePaymentSessionInput,
   ): Promise<

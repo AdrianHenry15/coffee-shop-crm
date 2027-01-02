@@ -192,7 +192,7 @@ export function PublicLeadForm({ formId, workspaceName }: Props) {
 
       <p className="text-xs leading-relaxed text-muted">
         Your details and message will be shared with {workspaceName} to respond
-        to your inquiry. CoffeeShopCRM is operated by Third Generation Studios.
+        to your inquiry. Coffeeshop is operated by Third Generation Studios.
         Read our{" "}
         <Link
           href="/privacy"

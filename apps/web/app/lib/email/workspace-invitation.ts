@@ -17,7 +17,7 @@ export type InvitationDelivery =
   | "rejected"
   | "unconfirmed"
 
-const subject = "You’re invited to a CoffeeShopCRM workspace"
+const subject = "You’re invited to a Coffeeshop workspace"
 
 function isLoopbackHttp(value: string) {
   const url = new URL(value)
@@ -131,7 +131,7 @@ export async function sendWorkspaceInvitationEmail({
   }
 
   const text = [
-    `You’ve been invited to join ${workspaceName} on CoffeeShopCRM.`,
+    `You’ve been invited to join ${workspaceName} on Coffeeshop.`,
     "",
     `Your invited role: ${role === "admin" ? "Admin" : "Member"}.`,
     "",
@@ -146,7 +146,7 @@ export async function sendWorkspaceInvitationEmail({
     "",
     "If you weren’t expecting this invitation, you can ignore this email.",
     "",
-    "CoffeeShopCRM",
+    "Coffeeshop",
     "Operated by Third Generation Studios",
   ]
 

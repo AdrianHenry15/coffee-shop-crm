@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
 
 export const metadata: Metadata = {
-  title: "Review your estimate | CoffeeShopCRM",
+  title: "Review your estimate | Coffeeshop",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 }

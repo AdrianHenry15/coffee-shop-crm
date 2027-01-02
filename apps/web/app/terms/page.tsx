@@ -2,16 +2,16 @@ import type { Metadata } from "next"
 import { LegalPage } from "@/app/components/legal/legal-page"
 
 export const metadata: Metadata = {
-  title: "Terms of Service | CoffeeShopCRM",
-  description: "Terms for using CoffeeShopCRM.",
+  title: "Terms of Service | Coffeeshop",
+  description: "Terms for using Coffeeshop.",
 }
 
 const sections = [
   {
-    title: "1. Using CoffeeShopCRM",
+    title: "1. Using Coffeeshop",
     paragraphs: [
-      "These Terms govern your use of CoffeeShopCRM. By creating an account, you agree to these Terms. If you use the service for a business, you confirm that you have authority to act on its behalf.",
-      "CoffeeShopCRM is a business management service. You must be at least 18 years old to create an account.",
+      "These Terms govern your use of Coffeeshop. By creating an account, you agree to these Terms. If you use the service for a business, you confirm that you have authority to act on its behalf.",
+      "Coffeeshop is a business management service. You must be at least 18 years old to create an account.",
     ],
   },
   {
@@ -48,7 +48,7 @@ const sections = [
   {
     title: "6. Early access and availability",
     paragraphs: [
-      "CoffeeShopCRM is offered in early access. Features may change, and interruptions or errors may occur. Planned features are not guarantees of future availability.",
+      "Coffeeshop is offered in early access. Features may change, and interruptions or errors may occur. Planned features are not guarantees of future availability.",
       "You remain responsible for reviewing estimates, schedules, customer information, and other business records before relying on them. Keep independent copies of records important to your business.",
     ],
   },

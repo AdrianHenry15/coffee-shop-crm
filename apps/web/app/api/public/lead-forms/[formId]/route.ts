@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto"
 import { isIP } from "node:net"
 import { NextResponse } from "next/server"
-import { getAuthConfig } from "@/app/lib/auth/config"
+import { isAppOrigin } from "@/app/lib/auth/config"
 import { createAdminClient } from "@/app/lib/supabase/admin"
 import { verifyLeadCaptcha } from "@/app/lib/leads/verify-captcha"
 
@@ -131,10 +131,10 @@ export async function POST(
   }
 
   try {
-    const { siteUrl } = getAuthConfig()
+    const origin = request.headers.get("origin")
 
     // This first version accepts submissions from our hosted form.
-    if (request.headers.get("origin") !== siteUrl) {
+    if (!isAppOrigin(origin)) {
       return reply(403, "Submit your message through the contact form.")
     }
 
@@ -170,7 +170,7 @@ export async function POST(
       )
     }
 
-    if (!(await verifyLeadCaptcha(captchaToken))) {
+    if (!(await verifyLeadCaptcha(captchaToken, new URL(origin).hostname))) {
       return reply(400, "Verification expired or failed. Complete a new check.")
     }
 

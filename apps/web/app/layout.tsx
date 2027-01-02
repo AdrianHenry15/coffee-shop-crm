@@ -20,11 +20,11 @@ const plexMono = localFont({
 
 export const metadata: Metadata = {
   title: {
-    default: "CoffeeShopCRM",
-    template: "%s | CoffeeShopCRM",
+    default: "Coffeeshop",
+    template: "%s | Coffeeshop",
   },
   description:
-    "Manage customers, leads, estimates, jobs, and business operations with CoffeeShopCRM.",
+    "Manage customers, leads, estimates, jobs, and business operations with Coffeeshop.",
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

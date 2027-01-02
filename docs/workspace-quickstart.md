@@ -1,4 +1,4 @@
-# CoffeeShopCRM workspace quickstart
+# Coffeeshop workspace quickstart
 
 ## Set up your workspace
 

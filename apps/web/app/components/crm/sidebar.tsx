@@ -45,6 +45,8 @@ const navigation = [
   { label: "Jobs", path: "jobs", icon: BriefcaseBusiness },
   { label: "Catalog", path: "catalog", icon: Package },
   { label: "Commerce", path: "commerce", icon: ShoppingBag },
+  { label: "Rewards", path: "rewards", icon: ShoppingBag },
+  { label: "Financials", path: "financials", icon: CreditCard },
   { label: "Schedule", path: "schedule", icon: CalendarDays },
   { label: "Employees", path: "employees", icon: UsersRound },
   { label: "Billing", path: "billing", icon: CreditCard },
@@ -99,7 +101,7 @@ export function Sidebar({
       {/* Mobile header */}
       <header className="flex items-center justify-between border-b border-border bg-surface p-4 md:hidden">
         <Link href="/dashboard" className="font-semibold">
-          CoffeeShop
+          Coffeeshop
         </Link>
 
         <button
@@ -156,7 +158,7 @@ export function Sidebar({
           href="/dashboard"
           className="text-lg font-bold"
           onClick={() => setOpen(false)}>
-          <Coffee size={24} /><span>CoffeeShop</span>
+          <Coffee size={24} /><span>Coffeeshop</span>
         </Link>
         <button className="absolute right-4 top-5 md:hidden" aria-label="Close menu" onClick={() => setOpen(false)}><X /></button>
         <button className="hidden md:flex" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={() => collapse(!collapsed)}><PanelLeft size={20} /></button>
@@ -173,7 +175,7 @@ export function Sidebar({
             .filter((item) =>
               item.platformOnly
                 ? canAccessPlatformAdmin
-                : item.path === "billing" ? canManageBilling : !["employees","commerce"].includes(item.path) || canManageEmployees,
+                : item.path === "billing" ? canManageBilling : !["employees","commerce","rewards","financials"].includes(item.path) || canManageEmployees,
             )
             .map((item) => {
               const Icon = item.icon
@@ -246,6 +248,7 @@ export function Sidebar({
           <ThemeSwitcher />
         </div>
 
+        <Link href="/perks" className="px-3 py-2 text-sm">My perks</Link>
         <form action={logout}>
           <button
             type="submit"

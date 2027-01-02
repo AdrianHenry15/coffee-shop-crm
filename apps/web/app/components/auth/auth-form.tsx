@@ -6,6 +6,7 @@ import { login, signup } from "@/app/auth/actions"
 import Link from "next/link"
 import { AuthCaptcha } from "@/app/components/auth/auth-captcha"
 import { PasswordInput } from "./password-input"
+import { InteractiveForm } from "@/app/components/auth/interactive-form"
 
 type Props = {
   mode: "login" | "signup"
@@ -49,7 +50,7 @@ export function AuthForm({ mode }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <InteractiveForm onSubmit={handleSubmit} className="space-y-5">
       <fieldset disabled={pending} className="space-y-5">
         <legend className="sr-only">
           {isSignup ? "Create your account" : "Log in"}
@@ -151,6 +152,7 @@ export function AuthForm({ mode }: Props) {
           </label>
 
           <PasswordInput
+            fieldLabel="password"
             id="password"
             name="password"
             autoComplete={isSignup ? "new-password" : "current-password"}
@@ -173,10 +175,10 @@ export function AuthForm({ mode }: Props) {
               Confirm password
             </label>
 
-            <input
+            <PasswordInput
+              fieldLabel="password confirmation"
               id="confirmPassword"
               name="confirmPassword"
-              type="password"
               autoComplete="new-password"
               required
               minLength={8}
@@ -243,6 +245,6 @@ export function AuthForm({ mode }: Props) {
         className="w-full rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
         {pending ? "Please wait..." : isSignup ? "Create account" : "Log in"}
       </button>
-    </form>
+    </InteractiveForm>
   )
 }

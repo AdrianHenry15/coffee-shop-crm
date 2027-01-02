@@ -18,7 +18,7 @@ const PLANS = {
   free: {
     name: "Free",
     price: 0,
-    description: "Get started with CoffeeShopCRM.",
+    description: "Get started with Coffeeshop.",
   },
   starter: {
     name: "Starter",
@@ -219,7 +219,7 @@ export default async function BillingPage({ params }: BillingPageProps) {
         </h1>
 
         <p className="text-sm text-muted">
-          Manage your CoffeeShopCRM plan and billing information.
+          Manage your Coffeeshop plan and billing information.
         </p>
       </header>
 

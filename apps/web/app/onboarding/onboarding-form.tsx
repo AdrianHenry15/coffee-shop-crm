@@ -3,6 +3,7 @@
 import { useState, useTransition, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import { createOrganization } from "./actions"
+import { InteractiveForm } from "@/app/components/auth/interactive-form"
 
 type Props = {
   timezones: string[]
@@ -41,7 +42,7 @@ export function OnboardingForm({ timezones }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <InteractiveForm onSubmit={handleSubmit} className="space-y-6">
       <fieldset disabled={pending} className="space-y-5">
         <legend className="sr-only">Business information</legend>
 
@@ -181,6 +182,6 @@ export function OnboardingForm({ timezones }: Props) {
         className="w-full rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
         {pending ? "Creating workspace..." : "Create workspace"}
       </button>
-    </form>
+    </InteractiveForm>
   )
 }

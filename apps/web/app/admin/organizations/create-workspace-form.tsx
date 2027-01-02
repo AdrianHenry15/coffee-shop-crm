@@ -111,7 +111,7 @@ export function CreateWorkspaceForm({ timezones }: { timezones: string[] }) {
             id="workspace-slug-description"
             className="block text-xs leading-5 text-muted">
             Use lowercase letters, numbers, and hyphens. This becomes the
-            workspace’s address inside CoffeeShop.
+            workspace’s address inside Coffeeshop.
           </span>
         </label>
 

@@ -7,7 +7,7 @@ import { PublicLeadForm } from "@/app/components/crm/public-lead-form"
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "Contact | CoffeeShopCRM",
+  title: "Contact | Coffeeshop",
   robots: {
     index: false,
     follow: false,
@@ -72,7 +72,7 @@ export default async function PublicContactPage({
         <footer className="text-center text-xs text-muted">
           Powered by{" "}
           <Link href="/" className="text-primary hover:underline">
-            CoffeeShopCRM
+            Coffeeshop
           </Link>
         </footer>
       </div>
