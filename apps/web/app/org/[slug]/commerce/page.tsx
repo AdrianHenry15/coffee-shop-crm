@@ -30,7 +30,7 @@ export default async function CommercePage({ params, searchParams }: {
       <h1>Commerce</h1>
       <div className="cx-actions">
         <Link className="cx-button secondary" href={"/org/" + slug + "/catalog"}><BookOpen size={17} /> Catalog</Link>
-        <Link className="cx-button secondary" href={"/org/" + slug + "/catalog/connections"}><Globe2 size={17} /> Websites</Link>
+        <Link data-tour="commerce-websites" className="cx-button secondary" href={"/org/" + slug + "/catalog/connections"}><Globe2 size={17} /> Websites</Link>
       </div>
     </header>
     <p className="cx-notice"><FlaskConical size={19} /> Digital checkout supports Stripe test mode only. Physical checkout is a preview. Live payments and supplier orders are unavailable.</p>

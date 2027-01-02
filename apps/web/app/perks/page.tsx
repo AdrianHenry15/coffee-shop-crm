@@ -3,6 +3,10 @@ import { manualExtraction } from "@/app/lib/receipt-extraction"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Camera, ChevronRight, Coffee, Gift, Plus, ReceiptText, Sparkles, UserRound, Wallet } from "lucide-react"
+import { HelpLauncher } from "@/app/components/crm/first-run-tour"
+import { HintPreferences, OptionalHint } from "@/app/components/crm/optional-hint"
+import { WorkspaceWalkthrough } from "@/app/components/crm/workspace-walkthrough"
+import { createClient } from "@/app/lib/supabase/server"
 import { Panel, Submit } from "@/app/components/commercial/panel"
 import { Empty, Status } from "@/app/components/commercial/pieces"
 import { ThemeSwitcher } from "@/app/components/crm/theme-switcher"
@@ -86,7 +90,7 @@ const navigation = [
 ]
 
 function Join({ merchant, referral }: { merchant?: string; referral?: string }) {
-  return <Panel label={<><Plus size={17} /> Join a business</>} title="Join a rewards program">
+  return <Panel tourTarget="perks-join" label={<><Plus size={17} /> Join a business</>} title="Join a rewards program">
     <p>Enter the merchant slug shared by the business or a friend.</p>
     <form action={save} className="cx-form">
       <label>Merchant slug<input required name="slug" defaultValue={merchant} /></label>
@@ -134,7 +138,7 @@ function MerchantCard({ merchant }: { merchant: Merchant }) {
 function Offers({ programs }: { programs: Merchant[] }) {
   const available = programs.flatMap(merchant => merchant.offers.map(offer => ({ merchant, offer })))
   return <>
-    <h1>Available offers</h1>
+    <h1 data-tour="perks-offers">Available offers</h1>
     {!available.length ? <div className="cx-card"><Empty icon={Gift} title="No offers right now">
       <p>{programs.length ? "New offers from your businesses will appear here." : "Join a business to see its perks and rewards."}</p>
     </Empty></div> : <div className="cx-grid">
@@ -170,8 +174,9 @@ function Receipts({ receipts }: { receipts: Receipt[] }) {
   const total = (items: Receipt[]) => items.reduce((sum, item) => sum + BigInt(item.cents), BigInt(0))
   return <>
     <header className="cx-between"><h1>Receipts</h1>
-      <Panel title="Add receipt" label={<><Camera size={18} /> Add receipt</>}><ReceiptForm /></Panel>
+      <Panel tourTarget="perks-receipt" title="Add receipt" label={<><Camera size={18} /> Add receipt</>}><ReceiptForm /></Panel>
     </header>
+    <p className="text-sm text-muted">Receipt uploads are for your records and do not earn points.</p>
     <div className="cx-card cx-hero cx-pair">
       <div><p>This month</p><strong className="cx-value">{dollars(total(receipts.filter(r => r.purchased.startsWith(month))))}</strong></div>
       <div><p>All receipts</p><strong className="cx-value">{dollars(total(receipts))}</strong></div>
@@ -198,24 +203,28 @@ function Receipts({ receipts }: { receipts: Receipt[] }) {
 export default async function Perks({ searchParams }: {
   searchParams: Promise<{ failed?: string; view?: string; merchant?: string; referral?: string }>
 }) {
-  const client = await session()
+  const client = await createClient()
+  const { data: auth } = await client.auth.getUser()
+  if (!auth.user) redirect("/login")
   const { data, error } = await client.rpc("consumer_portal", { p_action: "read", p_data: {} })
   if (error || !data) return <p role="alert">Unable to load your perks.</p>
   const portal = data as unknown as Portal
   const query = await searchParams
   const view = navigation.find(item => item.key === query.view)?.key ?? "wallet"
   const join = <Join merchant={query.merchant} referral={query.referral} />
-  return <main className="cx cx-perks">
+  return <HintPreferences userId={auth.user.id}>
+    <main className="cx cx-perks">
     <header className="cx-between">
       <Link href="/dashboard" className="cx-wordmark"><Coffee size={25} />Coffeeshop</Link>
       <nav aria-label="My perks" className="cx-tabs">
         {navigation.map(({ key, label, icon: Icon }) => <Link key={key} href={"/perks?view=" + key}
           aria-current={view === key ? "page" : undefined}><Icon size={20} />{label}</Link>)}
       </nav>
+      <HelpLauncher />
     </header>
     {query.failed && <p role="alert" className="cx-alert">Unable to save. Check your eligibility, the details entered and whether this receipt already exists.</p>}
     {view === "wallet" && <>
-      <div className="cx-between"><h1>My perks</h1>{portal.programs.length > 0 && !query.merchant && join}</div>
+      <div className="cx-between"><h1 data-tour="perks-wallet">My perks</h1>{portal.programs.length > 0 && !query.merchant && join}</div>
       {query.merchant && portal.programs.length > 0 && <div className="cx-card cx-between"><p>Invitation from {query.merchant}</p>{join}</div>}
       {portal.programs.length > 0 ? <div className="cx-grid cx-wallet">
         {portal.programs.map(p => <MerchantCard key={p.slug} merchant={p} />)}
@@ -225,6 +234,10 @@ export default async function Perks({ searchParams }: {
         <p>Join a participating business to see your balance, discover its offers and claim points for eligible purchases.</p>
         {join}
       </section>}
+      <OptionalHint label="Which purchases can earn points?">
+        Join the merchant and consent to matching confirmed test purchases to your verified email. Claim eligible
+        purchases from the merchant’s Wallet details. Receipt uploads do not earn points.
+      </OptionalHint>
       <div className="cx-pair cx-wallet-links">
         <Link className="cx-tile cx-between" href="/perks?view=offers">
           <span className="cx-symbol"><Gift size={22} /></span>
@@ -242,12 +255,14 @@ export default async function Perks({ searchParams }: {
       <h1>Profile</h1>
       <section className="cx-card cx-stack">
         <form action={save} className="cx-form">
-          <label>Display name<input required name="name" maxLength={100} defaultValue={portal.name ?? ""} /></label>
+          <label>Display name<input data-tour="perks-profile" required name="name" maxLength={100} defaultValue={portal.name ?? ""} /></label>
           <Submit value="profile">Save profile</Submit>
         </form>
         <div className="cx-appearance"><ThemeSwitcher /></div>
         <Link href="/account" className="cx-link">Account settings</Link>
       </section>
     </>}
-  </main>
+    </main>
+    <WorkspaceWalkthrough key={auth.user.id} userId={auth.user.id} view={view} />
+  </HintPreferences>
 }

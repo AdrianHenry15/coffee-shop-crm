@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation"
 import { ArrowDownLeft, ArrowUpRight, CalendarDays, Plus, TrendingUp } from "lucide-react"
+import { OptionalHint } from "@/app/components/crm/optional-hint"
 import { Panel, Submit } from "@/app/components/commercial/panel"
 import { fields, session } from "@/app/lib/commercial"
 import { dollars, shortDate } from "@/app/lib/money"
@@ -22,7 +23,7 @@ function DateFilters({ start, end }: { start: string; end: string }) {
       <CalendarDays size={18} className="text-primary" />
       <strong>{shortDate(start)} – {shortDate(end)}</strong>
     </div>
-    <Panel title="Reporting period" secondary label="Change period">
+    <Panel tourTarget="financial-period" title="Reporting period" secondary label="Change period">
       <form className="cx-form">
         <label>Month<input name="month" type="month" required defaultValue={start.slice(0,7)} /></label>
         <button className="cx-button">View month</button>
@@ -78,7 +79,7 @@ export default async function Financials({ params, searchParams }: {
   return <section className="cx">
     <header className="cx-between">
       <h1>Financials</h1>
-      <Panel label={<><Plus size={18} /> Add transaction</>} title="Add transaction">
+      <Panel tourTarget="financial-record" label={<><Plus size={18} /> Add transaction</>} title="Add transaction">
         <form action={record} className="cx-form">
           <label>Amount (USD)<input name="amount" type="number" inputMode="decimal" min="0.01" max="99999999.99" step="0.01" required placeholder="0.00" /></label>
           <label>Transaction date<input name="date" type="date" required defaultValue={today} /></label>
@@ -98,7 +99,7 @@ export default async function Financials({ params, searchParams }: {
     </header>
     {query.failed && <p role="alert" className="cx-alert">Check the amount, dates and unique reference. Only projected income can recur.</p>}
     <DateFilters start={start} end={end} />
-    <div className="cx-metrics">
+    <div data-tour="financial-results" className="cx-metrics">
       <article className="cx-card cx-hero cx-stack">
         <div className="cx-between"><h3>Actual revenue</h3><ArrowUpRight size={21} /></div>
         <strong className="cx-value">{dollars(total("revenue"))}</strong>
@@ -110,6 +111,10 @@ export default async function Financials({ params, searchParams }: {
         <p>{detail}</p>
       </article>)}
     </div>
+    <OptionalHint label="Where these figures come from">
+      Confirmed Commerce checkout records are test entries. Live paid Website Manager invoices count as actual income,
+      and live open invoices count as pending. Other verified transactions can be entered manually.
+    </OptionalHint>
     <ReportDetails key={start + end} report={report} />
     <p>Operating estimates in USD. Profit subtracts refunds, supplier costs, fees and expenses. Transfers and test payments are excluded.</p>
   </section>

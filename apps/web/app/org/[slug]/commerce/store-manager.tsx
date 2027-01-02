@@ -3,6 +3,7 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import { ArrowUpRight, Box, Globe2, PackageOpen, Plus, ShoppingBag, Store, Truck } from "lucide-react"
 import type { Json } from "@coffeeshopcrm/database"
+import { OptionalHint } from "@/app/components/crm/optional-hint"
 import { Panel, Submit } from "@/app/components/commercial/panel"
 import { Empty, Status } from "@/app/components/commercial/pieces"
 import { ProductCarousel } from "@/app/components/crm/product-carousel"
@@ -89,9 +90,13 @@ function ProductDetails({ product, change }: { product: Product; change: Change 
 function Merchandise({ products, change }: { products: Product[]; change: Change }) {
   return <section className="cx-stack">
     <div className="cx-between">
-      <h2>Merchandise</h2>
+      <h2 data-tour="commerce-merchandise">Merchandise</h2>
       <p>{products.length} products · {products.reduce((count, p) => count + p.variants.length,0)} variants</p>
     </div>
+    <OptionalHint label="How Catalog products reach a website">
+      Publish the Catalog item, add it to a storefront, then configure and publish the Commerce product.
+      A connected website must use the appropriate product feed.
+    </OptionalHint>
     {!products.length ? <div className="cx-card"><Empty icon={PackageOpen} title="Your storefront is ready for products">
       <p>Publish a product in Catalog, then add it to a storefront as a draft.</p>
     </Empty></div> : <ProductCarousel items={products.map(product => {
@@ -182,7 +187,7 @@ export function StoreManager({ slug, products, store, simulation, connections }:
     <section className="cx-stack">
       <div className="cx-between">
         <h2>Storefronts <span className="text-sm text-muted">{stores.length}</span></h2>
-        <Panel label={<><Plus size={17} /> New storefront</>} title="Create storefront">
+        <Panel tourTarget="commerce-store" label={<><Plus size={17} /> New storefront</>} title="Create storefront">
           <form action={change} className="cx-form">
             <label>Store name<input required name="name" maxLength={200} /></label>
             <label>Store slug<input required name="slug" placeholder="my-store" maxLength={120} pattern="[a-z0-9]+(-[a-z0-9]+)*" /></label>
@@ -217,7 +222,7 @@ export function StoreManager({ slug, products, store, simulation, connections }:
     <Merchandise products={products} change={change} />
     <section className="cx-card cx-stack">
       <div className="cx-between">
-        <h2>Orders & fulfillment <span className="text-sm text-muted">{orders.length}</span></h2>
+        <h2 data-tour="commerce-orders">Orders & fulfillment <span className="text-sm text-muted">{orders.length}</span></h2>
         {tests && <Preview tests={tests} change={change} />}
       </div>
       {!orders.length && <Empty icon={ShoppingBag} title="No orders yet"><p>Confirmed orders and shipment details will appear here.</p></Empty>}
@@ -247,7 +252,7 @@ export function StoreManager({ slug, products, store, simulation, connections }:
       <section className="cx-card cx-stack">
         <div className="cx-between">
           <h2>Suppliers</h2>
-          <Panel label={<><Plus size={16} /> Add supplier</>} title="Add supplier" secondary>
+          <Panel tourTarget="commerce-supplier" label={<><Plus size={16} /> Add supplier</>} title="Add supplier" secondary>
             <form action={change} className="cx-form">
               <label>Supplier name<input required name="name" maxLength={200} /></label>
               <label>Account reference<input required name="account" maxLength={255} /></label>

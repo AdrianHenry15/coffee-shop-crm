@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation"
 import { CalendarDays, Gift, Plus, Settings2, Sparkles, UsersRound } from "lucide-react"
+import { OptionalHint } from "@/app/components/crm/optional-hint"
 import { Panel, Submit } from "@/app/components/commercial/panel"
 import { fields, session } from "@/app/lib/commercial"
 import { Offers, type Offer } from "./offers"
@@ -29,7 +30,7 @@ export default async function Rewards({ params, searchParams }: {
     redirect("/org/" + slug + "/rewards" + (error ? "?failed=1" : ""))
   }
 
-  const settings = <Panel title={program ? "Program settings" : "Start a rewards program"}
+  const settings = <Panel tourTarget="rewards-program" title={program ? "Program settings" : "Start a rewards program"}
     label={program ? <><Settings2 size={18} /> Program settings</> : <><Plus size={18} /> Set up rewards</>} secondary={!!program}>
     <p>Choose how members earn points and set a lifetime limit for the program. Points have no cash value.</p>
     <form action={save} className="cx-form">
@@ -37,6 +38,9 @@ export default async function Rewards({ params, searchParams }: {
       <label>Lifetime point budget<input type="number" name="budget" required min={issued} max={1000000000} defaultValue={program?.budget ?? 0} /></label>
       <label>Referral bonus<input type="number" name="referral" required min={0} max={100000} defaultValue={program?.referral_points ?? 0} /></label>
       <label>Expiry in days<input type="number" name="days" placeholder="Never" min={1} max={3650} defaultValue={program?.expiry_days ?? ""} /></label>
+      <OptionalHint label="How the points budget works">
+        The budget caps lifetime points issued by your program. Qualifying claims and referral bonuses draw from it.
+      </OptionalHint>
       <p>Expiry applies to future credits. A zero budget still allows free perks.</p>
       <Submit value="program">Save program</Submit>
     </form>
@@ -92,7 +96,7 @@ export default async function Rewards({ params, searchParams }: {
       <section className="cx-stack">
         <div className="cx-between">
           <h2>Offers</h2>
-          <Panel label={<><Plus size={18} /> New offer</>} title="Create an offer">
+          <Panel tourTarget="rewards-offer" label={<><Plus size={18} /> New offer</>} title="Create an offer">
             <form action={save} className="cx-form">
               <label>Offer title<input name="title" required maxLength={200} /></label>
               <label>Point cost<input name="cost" type="number" min={0} max={1000000} required defaultValue={0} /></label>

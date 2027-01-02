@@ -104,10 +104,10 @@ function Transactions({ rows }: { rows: Row[] }) {
     link.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
-  return <section className="cx-card cx-stack">
+  return <section data-tour="financial-transactions" className="cx-card cx-stack">
     <div className="cx-between">
       <h2>Transactions <span className="text-sm font-normal text-muted">{visible.length}</span></h2>
-      {visible.length > 0 && <button className="cx-button secondary" onClick={exportRows}><Download size={16} /> Export CSV</button>}
+      {visible.length > 0 && <button data-tour="financial-export" className="cx-button secondary" onClick={exportRows}><Download size={16} /> Export CSV</button>}
     </div>
     {rows.length > 0 && <div className="cx-filter">
       <label className="cx-search"><Search size={17} /><input type="search" aria-label="Search transactions" placeholder="Search reference or category" value={query} onChange={event => search(event.target.value)} /></label>
