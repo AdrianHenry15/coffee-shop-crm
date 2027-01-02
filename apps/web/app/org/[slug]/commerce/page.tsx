@@ -26,6 +26,11 @@ export default async function CommercePage({ params, searchParams }: {
       .eq("organization_id", dashboard.organizationId).order("name"),
   ])
 
+  const failed = (await searchParams).failed
+  const errorMessage = failed === "destination" ? "Choose a supported US destination. Enter shipping between $0 and $1,000 and an explicit tax rate between 0 and 2,000 basis points." :
+    failed === "printify" ? "Check that read-only access is configured for this USD shop and that the fulfilled Printify order matches this order’s preparation ID and items." :
+    "Change rejected. Check storefront access, product details and publication requirements."
+
   return <section className="cx">
     <header className="cx-between">
       <h1>Commerce</h1>
@@ -35,7 +40,7 @@ export default async function CommercePage({ params, searchParams }: {
       </div>
     </header>
     <p className="cx-notice"><FlaskConical size={19} /> Digital and configured US physical checkout use Stripe test mode. Printify preparation exports order details for review.</p>
-    {(await searchParams).failed && <p className="cx-alert" role="alert">Change rejected. Check storefront access, product details and publication requirements.</p>}
+    {failed && <p className="cx-alert" role="alert">{errorMessage}</p>}
     {store.data ? <StoreManager slug={slug} organizationId={dashboard.organizationId} products={dashboard.products} store={store.data}
       simulation={simulation.data} rates={rates.data} connections={connections.data} /> :
       <p className="cx-alert" role="alert">Store management requires active workspace access.</p>}

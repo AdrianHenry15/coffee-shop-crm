@@ -46,8 +46,8 @@ export const workspaceModules: Module[] = [
     step("variants", "commerce", "commerce-merchandise", "Set up variants and pricing", "Open a draft merchandise card to add variants with a SKU, website brand, fulfillment type and retail price. Estimated margins exclude shipping, tax, fees and other expenses."),
     step("suppliers", "commerce", "commerce-supplier", "Map a supplier", "Add a Printify shop and map the product ID and numeric variant ID. Paid test purchases use the mapping recorded at checkout to prepare order details for review."),
     step("publish", "commerce", "commerce-merchandise", "Publish eligible merchandise", "Open the draft card and review its variants before choosing Publish product. The storefront must be active. Digital variants need a ready asset and print-on-demand variants need a supplier mapping."),
-    step("website", "commerce", "commerce-websites", "Connect your website", "Manage website connections and grant the appropriate product access. The website must integrate with the scoped feed to display eligible published products."),
-    step("orders", "commerce", "commerce-orders", "Review orders and fulfillment", "Open an order to check status, items and fulfillment details. You can optionally associate a CRM customer. Digital and physical checkout use Stripe test mode. Configure destination shipping and tax under Manage store. Paid physical orders can record shipments. Verified refunds update purchase history and points."),
+    step("website", "commerce", "commerce-websites", "Connect your website", "Open Website connections, choose a storefront and its exact product brand, and issue a dedicated feed key. An operator approves the Stripe test account before you can issue the separate checkout key."),
+    step("orders", "commerce", "commerce-orders", "Review orders and fulfillment", "Open an order to check status, items and fulfillment details. You can optionally associate a CRM customer. Digital and physical checkout use Stripe test mode. Configure destination shipping and tax under Manage store. Paid physical orders can record shipments. Verified refunds update purchase history and reverse eligible points. Processor fees and supplier costs stay separate from actual operating results in Financials."),
   ] },
   { id: "rewards", title: "Rewards & Perks", access: "manager", steps: [
     step("program", "rewards", "rewards-program", "Set up merchant-funded rewards", "Choose how many points members earn per dollar and set a lifetime budget. The budget cannot fall below points already issued. A zero budget still allows free perks, and points have no cash value."),
@@ -62,7 +62,7 @@ export const workspaceModules: Module[] = [
     step("export", "financials", "financial-export", "Export financial records", "Export CSV downloads the currently filtered transactions when there are matching rows.", undefined, "financial-transactions"),
   ] },
   { id: "website", title: "Website integrations", access: "manager", steps: [
-    step("connection", "catalog", "catalog-connections", "Manage website access", "Use Website connections to configure scoped access. Catalog publication makes items eligible for catalog feeds. Commerce publication requires an active storefront and eligible variants. Your site must integrate the relevant feed."),
+    step("connection", "catalog", "catalog-connections", "Manage website access", "Create one website connection per site and choose its Commerce storefront and brand. Copy each key when issued and store it on the website server. Revoking one key leaves the other permission intact. Disabling the connection suspends both."),
     step("leads", "settings", "settings-lead-capture", "Collect website inquiries", "Enable the public contact form when you are ready to share it. Submitted inquiries appear in Leads."),
   ] },
   { id: "team", title: "Employees, permissions and billing", steps: [

@@ -8,8 +8,9 @@ import { Panel, Submit } from "@/app/components/commercial/panel"
 import { Empty, Status } from "@/app/components/commercial/pieces"
 import { ProductCarousel } from "@/app/components/crm/product-carousel"
 import { fields, session } from "@/app/lib/commercial"
-import { printifyReadConfig, synchronizePrintifyOrder } from "@/app/lib/commerce/server/printify-sync"
+import { configuredPrintifyShops, synchronizePrintifyOrder } from "@/app/lib/commerce/server/printify-sync"
 import { safeImage } from "@/app/lib/commerce/mockup"
+import { commerceDestinations } from "@/app/lib/commerce/destinations"
 import { dollars, shortDate, toCents } from "@/app/lib/money"
 import { ProductPhoto } from "./product-photo"
 
@@ -162,7 +163,7 @@ export function StoreManager({ slug, organizationId, products, store, simulation
   connections: { id: string; name: string; enabled: boolean }[] | null
 }) {
   const { stores, catalog, suppliers, customers, orders, mappingVariants } = store as unknown as StoreData
-  const printifyShop = printifyReadConfig(organizationId)?.shopRef
+  const printifyShops = configuredPrintifyShops(organizationId)
   const tests = simulation as unknown as Simulation | null
 
   async function change(form: FormData) {
@@ -179,14 +180,18 @@ export function StoreManager({ slug, organizationId, products, store, simulation
       redirect(target + (error || !data ? "?failed=1" : ""))
     }
     if (values.operation === "destination-save" || values.operation === "destination-remove") {
+      const shipping = toCents(values.shippingAmount ?? "")
+      if (values.operation === "destination-save" && (!shipping || !commerceDestinations.some(([code]) => code === values.region))) {
+        redirect(target + "?failed=destination")
+      }
       const { error } = await client.rpc("commerce_destination_rates", {
-        p_slug: slug, p_data: { ...values, shipping: values.shippingCents, operation: values.operation === "destination-save" ? "save" : "remove" },
+        p_slug: slug, p_data: { ...values, shipping, operation: values.operation === "destination-save" ? "save" : "remove" },
       })
-      redirect(target + (error ? "?failed=1" : ""))
+      redirect(target + (error ? "?failed=destination" : ""))
     }
     if (values.operation === "printify-sync") {
       const synced = await synchronizePrintifyOrder(slug, values.id, values.orderRef)
-      redirect(target + (synced ? "" : "?failed=1"))
+      redirect(target + (synced ? "" : "?failed=printify"))
     }
     if (values.operation === "shipped" || values.operation === "delivered") {
       const { error } = await client.rpc("commerce_fulfillment_action", {
@@ -245,8 +250,11 @@ export function StoreManager({ slug, organizationId, products, store, simulation
               </form>)}
             <form action={change} className="cx-form">
               <input type="hidden" name="storefront" value={s.id} />
-              <label>Destination state or territory<input name="region" required pattern="[A-Za-z]{2}" maxLength={2} placeholder="CA" /></label>
-              <label>Flat shipping (cents)<input name="shippingCents" type="number" min={0} max={100000} required /></label>
+              <label>Destination state or territory<select name="region" required defaultValue="">
+                <option value="" disabled>Choose destination</option>
+                {commerceDestinations.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+              </select></label>
+              <label>Flat shipping (USD)<input name="shippingAmount" type="number" inputMode="decimal" min={0} max={1000} step=".01" required /></label>
               <label>Tax rate (basis points)<input name="tax" type="number" min={0} max={2000} required /></label>
               <p>Enter 825 for 8.25%. Enter zero only for an explicitly approved zero rate.</p>
               <label><input type="checkbox" name="taxShipping" /> Apply tax to shipping</label>
@@ -282,7 +290,7 @@ export function StoreManager({ slug, organizationId, products, store, simulation
             {o.items?.map(i => <div key={i.id} className="cx-row">
               <strong>{i.quantity} × {i.sku}</strong>
               <p>{i.type.replaceAll("_"," ")} · {i.shipping || i.fulfillment || "Unassigned"} {i.carrier} {i.tracking}</p>
-              {printifyShop && i.supplierShop === printifyShop && i.fulfillmentId && i.type === "print_on_demand" && <form action={change} className="cx-form">
+              {i.supplierShop && printifyShops.includes(i.supplierShop) && i.fulfillmentId && i.type === "print_on_demand" && <form action={change} className="cx-form">
                 <input type="hidden" name="id" value={i.fulfillmentId} />
                 <label>Existing fulfilled Printify order ID<input name="orderRef" required maxLength={100} /></label>
                 <Submit value="printify-sync">Sync cost and tracking</Submit>
@@ -328,6 +336,8 @@ export function StoreManager({ slug, organizationId, products, store, simulation
             </form>
           </Panel>
         </div>
+        {printifyShops.length ? <p>Read-only Printify sync configured for {printifyShops.length} USD shop{printifyShops.length === 1 ? "" : "s"}.</p> :
+          <p>Printify preparation is available for mapped orders. Ask your operator to configure read-only sync for the shop to import existing costs and tracking.</p>}
         {suppliers.map(s => {
           const variants = mappingVariants.filter(variant =>
             s.provider === "printify" ? variant.type === "print_on_demand" : variant.status === "draft")

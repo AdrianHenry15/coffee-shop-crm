@@ -17,3 +17,23 @@ export function commerceStripeTestAccount(accountId: string) {
   const config = validateCommerceStripeTestConfig(secret, accountId)
   return { ...config, webhookSecret: webhook }
 }
+
+export function stripeTestSetupMessage(accountId: string | null) {
+  if (!accountId) return "Ask your operator to approve the Stripe test account and website return URLs."
+  if ((process.env.COMMERCE_PAYMENT_ENVIRONMENT ?? "test") !== "test" ||
+    process.env.COMMERCE_STRIPE_ENABLED !== "true" || process.env.COMMERCE_CHECKOUT_ENABLED !== "true") {
+    return "Ask your operator to enable Stripe test checkout in the Coffeeshop test environment."
+  }
+  if (process.env.COMMERCE_STRIPE_WEBHOOK_ENABLED !== "true") {
+    return "Ask your operator to enable and register the Stripe test webhook."
+  }
+  try {
+    const config = commerceStripeTestAccount(accountId)
+    if (!config.webhookSecret?.startsWith("whsec_")) {
+      return "Ask your operator to configure the signing secret for this account’s test webhook."
+    }
+  } catch {
+    return "Ask your operator to configure this Stripe test account’s server credentials."
+  }
+  return null
+}

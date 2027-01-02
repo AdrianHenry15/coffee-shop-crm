@@ -8,6 +8,7 @@ import { parseCheckoutRequest, parseCheckoutQuote } from "@/app/lib/commerce/ser
 import { consumeCheckoutAttempt } from "@/app/lib/commerce/server/checkout-rate-limit"
 import { createCheckoutRepository, readPhysicalCheckout } from "@/app/lib/commerce/server/checkout-repository"
 import { CheckoutDestinationUnavailable, executeCommerceCheckout } from "@/app/lib/commerce/server/checkout-service"
+import { stripeTestSetupMessage } from "@/app/lib/commerce/providers/stripe-test-accounts"
 import { createStripeCommerceProvider } from "@/app/lib/commerce/providers/stripe-commerce-server"
 
 export const runtime = "nodejs"
@@ -63,6 +64,8 @@ export async function POST(request: Request) {
     if (checkout.address && process.env.COMMERCE_PHYSICAL_CHECKOUT_ENABLED !== "true") {
       return reply(503, { status: "physical_checkout_disabled" })
     }
+
+    if (stripeTestSetupMessage(scope.providerAccountRef)) return reply(503, { status: "test_checkout_unconfigured" })
 
     if (checkout.quoteOnly) {
       const quote = parseCheckoutQuote(await readPhysicalCheckout(scope, checkout))

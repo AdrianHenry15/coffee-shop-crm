@@ -1956,6 +1956,7 @@ Returns: Json;
 };
 "commerce_get_download_asset":
 { Args: { "p_organization_id": string,"p_storefront_id": string,"p_order_id": string,"p_entitlement_id": string }; Returns: Json };
+"commerce_manage_website_connection": { Args: {p_slug: string; p_action: string; p_data: Json}; Returns: Json };
 "commerce_resolve_website_checkout": { Args: {p_key_hash: string; p_variant_id: string}; Returns: Json };
 "commerce_read_products":
 { Args: { p_key_hash: string; p_slug: string | null; p_offset: number }; Returns: Json };

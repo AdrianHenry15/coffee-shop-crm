@@ -4,13 +4,31 @@ import { createClient } from "../../supabase/server"
 import { createAdminClient } from "../../supabase/admin"
 import { verifiedPrintifyOrder } from "../providers/printify-order"
 
-export function printifyReadConfig(organizationId: string | undefined) {
+function printifyShopTokens(organizationId: string | undefined) {
+  if (process.env.COMMERCE_PRINTIFY_READ_ENABLED !== "true" ||
+    (process.env.COMMERCE_PAYMENT_ENVIRONMENT ?? "test") !== "test" || !organizationId) return {}
+
+  const configured = process.env.COMMERCE_PRINTIFY_READ_ACCOUNTS_JSON
+  if (configured) {
+    try {
+      const accounts = JSON.parse(configured)
+      const shops = accounts && Object.hasOwn(accounts, organizationId) ? accounts[organizationId] : null
+      return Object.fromEntries(Object.entries(shops ?? {}).filter(([shop, token]) =>
+        /^[0-9]{1,18}$/.test(shop) && typeof token === "string" && token.trim().length > 0)) as Record<string, string>
+    } catch {
+      return {}
+    }
+  }
+
   const token = process.env.COMMERCE_PRINTIFY_READ_TOKEN
   const shopRef = process.env.COMMERCE_PRINTIFY_USD_SHOP_ID
-  if (process.env.COMMERCE_PRINTIFY_READ_ENABLED !== "true" || !token || !shopRef ||
-    !organizationId || organizationId !== process.env.COMMERCE_CHECKOUT_ORGANIZATION_ID ||
-    !/^[0-9]{1,18}$/.test(shopRef)) return null
-  return { token, shopRef }
+  if (!token || !shopRef || organizationId !== process.env.COMMERCE_CHECKOUT_ORGANIZATION_ID ||
+    !/^[0-9]{1,18}$/.test(shopRef)) return {}
+  return { [shopRef]: token }
+}
+
+export function configuredPrintifyShops(organizationId: string | undefined) {
+  return Object.keys(printifyShopTokens(organizationId))
 }
 
 export async function synchronizePrintifyOrder(slug: string, fulfillmentId: string, orderRef: string) {
@@ -21,9 +39,10 @@ export async function synchronizePrintifyOrder(slug: string, fulfillmentId: stri
     p_slug: slug, p_id: fulfillmentId, p_action: "printify-sync", p_data: {},
   })
   if (error || !data || typeof data !== "object" || Array.isArray(data) || typeof data.organizationId !== "string") return false
-  const config = printifyReadConfig(data.organizationId)
-  if (!config || data.shopId !== config.shopRef) return false
-  const { token, shopRef } = config
+  const shopRef = data.shopId
+  if (typeof shopRef !== "string" || !/^[0-9]{1,18}$/.test(shopRef)) return false
+  const token = printifyShopTokens(data.organizationId)[shopRef]
+  if (!token) return false
   const order = data.order
   if (!order || typeof order !== "object" || Array.isArray(order) || !Array.isArray(order.line_items)) return false
   const line = order.line_items[0]

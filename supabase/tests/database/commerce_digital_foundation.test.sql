@@ -705,6 +705,7 @@ DECLARE
   first_connection uuid := gen_random_uuid();
   other_connection uuid := gen_random_uuid();
 BEGIN
+  PERFORM set_config('test.checkout_first_connection',first_connection::text,true);
   PERFORM set_config('test.checkout_other_variant',other_variant::text,true);
   PERFORM set_config('test.checkout_other_store',other_store::text,true);
   PERFORM set_config('test.checkout_other_connection',other_connection::text,true);
@@ -729,6 +730,10 @@ BEGIN
     provider_account_ref,success_url,cancel_url)
   VALUES(repeat('5',64),first_connection,tenant,first_store,'Site A','acct_first','https://a.example.test/success','https://a.example.test/cancel'),
     (repeat('6',64),other_connection,tenant,other_store,'Site B','acct_other','https://b.example.test/success','https://b.example.test/cancel');
+  INSERT INTO private.commerce_website_checkout_approvals(connection_id,organization_id,storefront_id,brand,
+    provider_account_ref,success_url,cancel_url)
+  SELECT connection_id,organization_id,storefront_id,brand,provider_account_ref,success_url,cancel_url
+  FROM private.commerce_website_checkout_keys WHERE connection_id IN (first_connection,other_connection);
 END;
 $$;
 
@@ -753,6 +758,57 @@ SELECT is(commerce_resolve_website_checkout(repeat('6',64),current_setting('test
   NULL::jsonb,'Disabling the website connection disables checkout');
 RESET ROLE;
 
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub',current_setting('test.commerce_outsider'),true);
+SELECT throws_ok($$SELECT commerce_manage_website_connection('commerce-b-'||current_setting('test.commerce_org_b'),
+  'checkout-rotate',jsonb_build_object('connection',current_setting('test.checkout_first_connection')))$$,
+  '42501',NULL,'A merchant cannot rotate another tenant’s credential');
+SELECT set_config('request.jwt.claim.sub',current_setting('test.commerce_owner'),true);
+DO $$
+DECLARE
+  result jsonb;
+  options jsonb := jsonb_build_object('connection',current_setting('test.checkout_first_connection'));
+BEGIN
+  result := commerce_manage_website_connection(current_setting('test.physical_slug'),'read-rotate',options);
+  IF coalesce(result->>'credential','') !~ '^commerce_read_[a-f0-9]{64}$' THEN RAISE EXCEPTION 'Invalid feed token'; END IF;
+  PERFORM set_config('test.rotated_feed',encode(sha256(convert_to(result->>'credential','UTF8')),'hex'),true);
+  result := commerce_manage_website_connection(current_setting('test.physical_slug'),'checkout-rotate',options);
+  IF coalesce(result->>'credential','') !~ '^commerce_test_[a-f0-9]{64}$' THEN RAISE EXCEPTION 'Invalid checkout token'; END IF;
+  PERFORM set_config('test.rotated_checkout',encode(sha256(convert_to(result->>'credential','UTF8')),'hex'),true);
+END;
+$$;
+SELECT ok(NOT (commerce_manage_website_connection(current_setting('test.physical_slug'),'read','{}') ? 'credential'),
+  'Connection status never reveals a previously generated key');
+SELECT lives_ok($$SELECT commerce_manage_website_connection(current_setting('test.physical_slug'),'read-revoke',
+  jsonb_build_object('connection',current_setting('test.checkout_first_connection')))$$,'Owner can revoke just the feed key');
+RESET ROLE;
+
+SET LOCAL ROLE service_role;
+SELECT is(commerce_read_products(current_setting('test.rotated_feed'),NULL,0),NULL::jsonb,'Revoked feed credential is rejected');
+SELECT is(commerce_resolve_website_checkout(current_setting('test.rotated_checkout'),current_setting('test.physical_id')::uuid)->>'providerAccountRef',
+  'acct_first','Revoking feed access does not revoke the approved test checkout');
+RESET ROLE;
+
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($$SELECT commerce_manage_website_connection(current_setting('test.physical_slug'),'configure',
+  jsonb_build_object('connection',current_setting('test.checkout_first_connection'),'storefront',current_setting('test.commerce_store_a'),
+    'brand','Replacement brand'))$$,'Owner may change the merchandising scope');
+SELECT throws_ok($$SELECT commerce_manage_website_connection(current_setting('test.physical_slug'),'checkout-rotate',
+  jsonb_build_object('connection',current_setting('test.checkout_first_connection')))$$,'P0001',NULL,
+  'Changed scope requires fresh payment approval');
+SELECT throws_ok($$SELECT commerce_destination_rates(current_setting('test.physical_slug'),
+  jsonb_build_object('operation','save','storefront',current_setting('test.commerce_store_a'),'region','ZZ','shipping',0,'tax',0))$$,
+  'P0001','Choose a supported US destination','Unsupported destination cannot be configured');
+RESET ROLE;
+SET LOCAL ROLE service_role;
+SELECT is(commerce_resolve_website_checkout(current_setting('test.rotated_checkout'),current_setting('test.physical_id')::uuid),
+  NULL::jsonb,'Changing scope revokes its previous test checkout credential');
+RESET ROLE;
+
+UPDATE private.commerce_website_checkout_approvals SET success_url='https://b.example.test/updated'
+WHERE connection_id=current_setting('test.checkout_other_connection')::uuid;
+SELECT ok((SELECT revoked_at IS NOT NULL FROM private.commerce_website_checkout_keys WHERE key_hash=repeat('6',64)),
+  'Changing an operator approval permanently retires the old key');
 SELECT * FROM finish();
 
 ROLLBACK;
