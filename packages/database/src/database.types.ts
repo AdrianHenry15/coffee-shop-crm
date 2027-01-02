@@ -1927,6 +1927,19 @@ p_amount_cents: number;
 };
 Returns: Json;
 };
+"commerce_expire_stripe_checkout": {
+Args: {
+p_organization_id: string;
+p_order_id: string;
+p_operation_key: string;
+p_account_ref: string;
+p_session_ref: string;
+p_event_ref: string;
+p_payload_sha256: string;
+p_amount_cents: number;
+};
+Returns: Json;
+};
 "commerce_get_download_asset":
 { Args: { "p_organization_id": string,"p_storefront_id": string,"p_order_id": string,"p_entitlement_id": string }; Returns: Json };
 "commerce_read_products":
@@ -1936,6 +1949,7 @@ Returns: Json;
 "financial_record": { Args: { p_slug: string; p_data: Json }; Returns: undefined };
 "financial_report": { Args: { p_slug: string; p_start: string; p_end: string }; Returns: Json };
 "reward_admin": { Args: { p_slug: string; p_action: string; p_data: Json }; Returns: Json };
+"consumer_discover_perks": { Args: { p_after?: string }; Returns: Json };
 "consumer_portal": { Args: { p_action: string; p_data: Json }; Returns: Json };
 "commercial_previews": { Args: { p_slug: string }; Returns: Json };
 "commercial_shipping": { Args: { p_slug: string; p_item: string; p_state: string; p_carrier: string; p_tracking: string }; Returns: undefined };

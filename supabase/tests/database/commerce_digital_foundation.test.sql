@@ -496,6 +496,69 @@ SELECT throws_ok(
 
 RESET ROLE;
 
+-- Exercise expiry on a real reservation without contacting Stripe or uploading a file.
+DO $$
+DECLARE
+    merchant uuid := current_setting('test.commerce_org_a')::uuid;
+    variant uuid := current_setting('test.commerce_variant')::uuid;
+    asset public.commerce_digital_assets;
+BEGIN
+    UPDATE public.commerce_storage_allocations SET enabled=true,max_bytes=2000000 WHERE organization_id=merchant;
+    INSERT INTO public.commerce_digital_assets(organization_id,file_name,content_type,size_bytes,sha256)
+    VALUES(merchant,'expiry-fixture.pdf','application/pdf',1000,repeat('c',64)) RETURNING * INTO asset;
+    UPDATE public.commerce_digital_assets SET status='reserved' WHERE id=asset.id;
+    INSERT INTO storage.objects(bucket_id,name,metadata)
+    VALUES('commerce-assets',asset.object_path,'{"size":1000}');
+    UPDATE public.commerce_digital_assets SET status='ready' WHERE id=asset.id;
+    INSERT INTO public.commerce_variant_assets(organization_id,variant_id,asset_id) VALUES(merchant,variant,asset.id);
+    PERFORM set_config('test.expiry_key',gen_random_uuid()::text,true);
+END;
+$$;
+
+SELECT ok(NOT has_function_privilege('authenticated',
+    'public.commerce_expire_stripe_checkout(uuid,uuid,uuid,text,text,text,text,bigint)','EXECUTE'),
+    'A consumer cannot expire a Stripe checkout');
+
+SET LOCAL ROLE service_role;
+
+SELECT set_config('test.expiry_reservation',public.commerce_prepare_checkout(
+    current_setting('test.commerce_org_a')::uuid,current_setting('test.commerce_store_a')::uuid,
+    current_setting('test.commerce_variant')::uuid,1,'buyer@example.test',
+    current_setting('test.expiry_key')::uuid,'acct_expiry')::text,true);
+
+SELECT lives_ok($$SELECT public.commerce_claim_checkout(
+    current_setting('test.commerce_org_a')::uuid,current_setting('test.commerce_store_a')::uuid,
+    (current_setting('test.expiry_reservation')::jsonb->>'id')::uuid,'acct_expiry')$$,
+    'Claim expiry test reservation');
+SELECT lives_ok($$SELECT public.commerce_record_checkout_session(
+    current_setting('test.commerce_org_a')::uuid,current_setting('test.commerce_store_a')::uuid,
+    (current_setting('test.expiry_reservation')::jsonb->>'id')::uuid,
+    (current_setting('test.expiry_reservation')::jsonb->>'operation_key')::uuid,'acct_expiry','cs_test_expiry')$$,
+    'Record expiry test session');
+
+SELECT throws_ok($$SELECT public.commerce_expire_stripe_checkout(
+    current_setting('test.commerce_org_a')::uuid,(current_setting('test.expiry_reservation')::jsonb->>'order_id')::uuid,
+    (current_setting('test.expiry_reservation')::jsonb->>'operation_key')::uuid,
+    'acct_expiry','cs_test_other','evt_expiry',repeat('d',64),1900)$$,'P0001',NULL,
+    'Cannot expire a different session');
+SELECT is(public.commerce_expire_stripe_checkout(
+    current_setting('test.commerce_org_a')::uuid,(current_setting('test.expiry_reservation')::jsonb->>'order_id')::uuid,
+    (current_setting('test.expiry_reservation')::jsonb->>'operation_key')::uuid,
+    'acct_expiry','cs_test_expiry','evt_expiry',repeat('d',64),1900)->>'status','cancelled',
+    'Verified expiry cancels the draft');
+SELECT is(public.commerce_expire_stripe_checkout(
+    current_setting('test.commerce_org_a')::uuid,(current_setting('test.expiry_reservation')::jsonb->>'order_id')::uuid,
+    (current_setting('test.expiry_reservation')::jsonb->>'operation_key')::uuid,
+    'acct_expiry','cs_test_expiry','evt_expiry',repeat('d',64),1900)->>'status','existing',
+    'Expiry delivery is idempotent');
+SELECT is(public.commerce_prepare_checkout(
+    current_setting('test.commerce_org_a')::uuid,current_setting('test.commerce_store_a')::uuid,
+    current_setting('test.commerce_variant')::uuid,1,'buyer@example.test',
+    current_setting('test.expiry_key')::uuid,'acct_expiry')->>'status','rejected',
+    'Repeating an expired checkout does not create a reservation');
+
+RESET ROLE;
+
 SELECT * FROM finish();
 
 ROLLBACK;

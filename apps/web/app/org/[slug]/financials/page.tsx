@@ -74,7 +74,7 @@ export default async function Financials({ params, searchParams }: {
   const summaries = [
     { title: "Estimated profit", value: total("net"), detail: "Gross profit " + dollars(total("gross")), icon: TrendingUp },
     { title: "Actual expenses", value: expense, detail: "Includes suppliers and fees", icon: ArrowDownLeft },
-    { title: "Projected income", value: total("projected"), detail: "Excluded from profit", icon: CalendarDays },
+    { title: "Projected income", value: total("projected"), detail: dollars(total("projected_costs")) + " projected expenses", icon: CalendarDays },
   ]
   return <section className="cx">
     <header className="cx-between">
@@ -92,12 +92,12 @@ export default async function Financials({ params, searchParams }: {
           <label>Category<input name="category" required maxLength={100} placeholder="e.g. Rent" /></label>
           <label>Unique reference<input name="reference" required maxLength={160} placeholder="Invoice or receipt number" /></label>
           <label>Repeat monthly through<input name="until" type="date" /></label>
-          <p>Only projected income can repeat. Leave the end date blank for a single entry.</p>
+          <p>Projected income and expenses can repeat for up to five years. Leave the end date blank for a single entry.</p>
           <Submit value="record">Save transaction</Submit>
         </form>
       </Panel>
     </header>
-    {query.failed && <p role="alert" className="cx-alert">Check the amount, dates and unique reference. Only projected income can recur.</p>}
+    {query.failed && <p role="alert" className="cx-alert">Check the amount, dates and unique reference. Use projected income or expense for monthly entries.</p>}
     <DateFilters start={start} end={end} />
     <div data-tour="financial-results" className="cx-metrics">
       <article className="cx-card cx-hero cx-stack">
@@ -112,7 +112,7 @@ export default async function Financials({ params, searchParams }: {
       </article>)}
     </div>
     <OptionalHint label="Where these figures come from">
-      Confirmed Commerce checkout records are test entries. Live paid Website Manager invoices count as actual income,
+      Verified Commerce payments appear as test entries on the payment date. Live paid Website Manager invoices count as actual income,
       and live open invoices count as pending. Other verified transactions can be entered manually.
     </OptionalHint>
     <ReportDetails key={start + end} report={report} />

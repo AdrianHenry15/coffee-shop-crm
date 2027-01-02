@@ -3,10 +3,12 @@ import { CalendarDays, Gift, Plus, Settings2, Sparkles, UsersRound } from "lucid
 import { OptionalHint } from "@/app/components/crm/optional-hint"
 import { Panel, Submit } from "@/app/components/commercial/panel"
 import { fields, session } from "@/app/lib/commercial"
+import { shortDate } from "@/app/lib/money"
 import { Offers, type Offer } from "./offers"
 
 type Program = {
-  program: { points_per_dollar: number; budget: number; expiry_days: number | null; referral_points: number } | null
+  program: { points_per_dollar: number; budget: number; expiry_days: number | null; referral_points: number; discoverable: boolean } | null
+  activity: { id: string; date: string; kind: string; points: number }[]
   issued: number
   offers: Offer[]
 }
@@ -19,7 +21,7 @@ export default async function Rewards({ params, searchParams }: {
   const client = await session()
   const { data, error } = await client.rpc("reward_admin", { p_slug: slug, p_action: "read", p_data: {} })
   if (error || !data) return <p role="alert">Rewards requires active workspace access.</p>
-  const { program, issued, offers } = data as unknown as Program
+  const { program, issued, offers, activity } = data as unknown as Program
   const today = new Date().toISOString().slice(0,10)
   const percent = program?.budget ? Math.min(100, issued / program.budget * 100) : 0
   async function save(form: FormData) {
@@ -93,6 +95,16 @@ export default async function Rewards({ params, searchParams }: {
         <div><h3>Invite customers</h3><p>Share this merchant slug for customers to enter in My perks.</p></div>
         <strong className="rounded-xl bg-surface-secondary px-4 py-3 text-primary">{slug}</strong>
       </section>
+      <section className="cx-card cx-stack">
+        <h2>Discovery</h2>
+        <form action={save} className="cx-form">
+          <label><input type="checkbox" name="enabled" defaultChecked={program.discoverable} /> List this business and its current offers in My perks</label>
+          <OptionalHint label="What can people see?">
+            Signed-in consumers can see your business name, slug and available offers. Joining still requires explicit purchase-matching consent.
+          </OptionalHint>
+          <Submit value="discovery">Save discovery settings</Submit>
+        </form>
+      </section>
       <section className="cx-stack">
         <div className="cx-between">
           <h2>Offers</h2>
@@ -112,6 +124,14 @@ export default async function Rewards({ params, searchParams }: {
           </Panel>
         </div>
         <Offers offers={offers} today={today} />
+      </section>
+      <section className="cx-card cx-stack">
+        <h2>Recent points activity</h2>
+        {activity.length === 0 && <p>No claims, referrals or redemptions yet.</p>}
+        {activity.map(entry => <article key={entry.id} className="cx-row cx-between">
+          <div><strong>{entry.kind}</strong><p>{shortDate(entry.date)}</p></div>
+          <span>{entry.points > 0 && "+"}{entry.points} points</span>
+        </article>)}
       </section>
     </>}
   </section>

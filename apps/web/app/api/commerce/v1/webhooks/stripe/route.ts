@@ -104,7 +104,7 @@ export async function POST(request: Request) {
       return reply(400, "invalid_environment")
     }
 
-    if (event.type !== "checkout.session.completed") {
+    if (event.type !== "checkout.session.completed" && event.type !== "checkout.session.expired") {
       return reply(200, "ignored")
     }
 
@@ -126,6 +126,7 @@ export async function POST(request: Request) {
       return reply(503, "unavailable")
     }
 
+    const expired = event.type === "checkout.session.expired"
     const session = await stripe.checkout.sessions.retrieve(
       incoming.id,
       { expand: ["payment_intent"] },
@@ -138,8 +139,8 @@ export async function POST(request: Request) {
       session.livemode !== false ||
       !session.id.startsWith("cs_test_") ||
       session.mode !== "payment" ||
-      session.status !== "complete" ||
-      session.payment_status !== "paid" ||
+      session.status !== (expired ? "expired" : "complete") ||
+      session.payment_status !== (expired ? "unpaid" : "paid") ||
       session.currency !== "usd" ||
       metadata?.application !== "coffeeshop_commerce" ||
       metadata.environment !== "test" ||
@@ -148,7 +149,33 @@ export async function POST(request: Request) {
       !isCommerceUuid(metadata.operation_key) ||
       session.client_reference_id !== metadata.order_id ||
       typeof session.amount_total !== "number" ||
-      !Number.isSafeInteger(session.amount_total) ||
+      !Number.isSafeInteger(session.amount_total)
+    ) {
+      return reply(409, "reconciliation_required")
+    }
+
+    const admin = createAdminClient()
+    const args = {
+      p_organization_id: metadata.organization_id,
+      p_order_id: metadata.order_id,
+      p_operation_key: metadata.operation_key,
+      p_account_ref: accountRef,
+      p_session_ref: session.id,
+      p_event_ref: event.id,
+      p_payload_sha256: createHash("sha256").update(payload).digest("hex"),
+      p_amount_cents: session.amount_total,
+    }
+
+    if (expired) {
+      const { data, error } = await admin.rpc("commerce_expire_stripe_checkout", args)
+      if (error || !data || typeof data !== "object" || Array.isArray(data) ||
+        !["cancelled", "existing"].includes(String(data.status))) {
+        return reply(503, "reconciliation_required")
+      }
+      return reply(200, String(data.status))
+    }
+
+    if (
       !payment ||
       typeof payment === "string" ||
       payment.livemode !== false ||
@@ -160,24 +187,10 @@ export async function POST(request: Request) {
       return reply(409, "reconciliation_required")
     }
 
-    const admin = createAdminClient()
-
-    const { data, error } = await admin.rpc(
-      "commerce_confirm_stripe_payment",
-      {
-        p_organization_id: metadata.organization_id,
-        p_order_id: metadata.order_id,
-        p_operation_key: metadata.operation_key,
-        p_account_ref: accountRef,
-        p_session_ref: session.id,
-        p_payment_ref: payment.id,
-        p_event_ref: event.id,
-        p_payload_sha256: createHash("sha256")
-          .update(payload)
-          .digest("hex"),
-        p_amount_cents: session.amount_total,
-      },
-    )
+    const { data, error } = await admin.rpc("commerce_confirm_stripe_payment", {
+      ...args,
+      p_payment_ref: payment.id,
+    })
 
     if (
       error ||

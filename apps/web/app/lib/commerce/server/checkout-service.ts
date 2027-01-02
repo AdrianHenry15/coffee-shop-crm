@@ -1,3 +1,4 @@
+import type { CreatePaymentSessionInput, PaymentSessionResult } from "../providers/types"
 import type { CommercePaymentProvider } from "../providers/payment-provider"
 import type { CommerceCheckoutScope } from "./checkout-auth"
 
@@ -50,7 +51,12 @@ export type CheckoutResult =
       checkoutUrl: string
     }
   | {
-      status: "existing" | "uncertain" | "rejected"
+      status: "existing"
+      orderId: string
+      checkoutUrl?: string
+    }
+  | {
+      status: "uncertain" | "rejected"
       orderId: string
     }
   | {
@@ -87,6 +93,15 @@ function sameReservation(
   )
 }
 
+function safeCheckoutUrl(session: PaymentSessionResult): boolean {
+  const url = new URL(session.checkoutUrl)
+  return /^cs_test_[a-zA-Z0-9_]+$/.test(session.providerSessionRef) &&
+    session.providerSessionRef.length <= 255 &&
+    url.origin === "https://checkout.stripe.com" &&
+    !url.username &&
+    !url.password
+}
+
 export async function executeCommerceCheckout(
   scope: CommerceCheckoutScope,
   request: CheckoutRequest,
@@ -109,10 +124,33 @@ export async function executeCommerceCheckout(
   }
 
   const orderId = reservation.order_id
+  const input: CreatePaymentSessionInput = {
+    context: {
+      organizationId: scope.organizationId,
+      providerAccountRef: scope.providerAccountRef,
+      environment: "test",
+    },
+    orderId,
+    operationKey: reservation.operation_key,
+    amount: { amountCents: reservation.amount_cents, currency: "USD" },
+  }
 
   switch (reservation.status) {
-    case "session_created":
+    case "session_created": {
+      if (!provider.getOpenPaymentSession || !reservation.provider_session_ref) {
+        return { status: "existing", orderId }
+      }
+      try {
+        const session = await provider.getOpenPaymentSession(input, reservation.provider_session_ref)
+        if (session.status === "accepted" && session.data.providerSessionRef === reservation.provider_session_ref &&
+          safeCheckoutUrl(session.data)) {
+          return { status: "existing", orderId, checkoutUrl: session.data.checkoutUrl }
+        }
+      } catch {
+        return { status: "uncertain", orderId }
+      }
       return { status: "existing", orderId }
+    }
 
     case "uncertain":
       return { status: "uncertain", orderId }
@@ -152,37 +190,13 @@ export async function executeCommerceCheckout(
       return { status: "uncertain", orderId }
     }
 
-    const result = await provider.createPaymentSession({
-      context: {
-        organizationId: scope.organizationId,
-        providerAccountRef: scope.providerAccountRef,
-        environment: "test",
-      },
-      orderId,
-      operationKey: claimed.operation_key,
-      amount: {
-        amountCents: claimed.amount_cents,
-        currency: "USD",
-      },
-    })
+    const result = await provider.createPaymentSession(input)
 
-    if (result.status !== "accepted") {
+    if (result.status !== "accepted" || !safeCheckoutUrl(result.data)) {
       return { status: "uncertain", orderId }
     }
 
     const sessionRef = result.data.providerSessionRef
-    const checkoutUrl = new URL(result.data.checkoutUrl)
-
-    if (
-      !/^cs_test_[a-zA-Z0-9_]+$/.test(sessionRef) ||
-      sessionRef.length > 255 ||
-      checkoutUrl.origin !== "https://checkout.stripe.com" ||
-      checkoutUrl.username ||
-      checkoutUrl.password
-    ) {
-      return { status: "uncertain", orderId }
-    }
-
     const recorded = await repository.record(
       scope,
       claimed.id,

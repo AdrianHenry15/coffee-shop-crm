@@ -35,3 +35,19 @@ The report reads Website Manager Stripe invoice history by invoice ID. Test invo
 COFFEE-SPRINT-001 adds the Coffeeshop brand, storefront administration, physical previews, consumer perks, private receipts and financial reporting. All five migrations require review before release. Remaining work includes physical payment and tax integration, supplier execution, asset provisioning, automatic receipt extraction, processor fee and refund imports, and end-to-end browser verification.
 
 Review tenant and entitlement policies, receipt retention, consumer consent and partner configuration before release. For rollback, revert the application changes and disable access to the new RPCs. Preserve the ledger and private storage for review before any database cleanup.
+
+## COFFEE-SPRINT-002 integration milestone
+
+Subscribe the dedicated Stripe test endpoint at `/api/commerce/v1/webhooks/stripe` to `checkout.session.completed` and `checkout.session.expired`. A signed, retrieved test session must match the original storefront reservation, account, operation, order and amount. An expired unpaid session cancels its draft. Replaying the same checkout request can recover the original hosted URL while the session is still open. After Stripe confirms expiry, the same request returns a rejected result. A buyer returning by the configured cancel URL may still have an open session. Stripe card declines can be retried within that session.
+
+My Perks shows matched verified test purchases and recorded checkout expirations after the buyer joins and consents. Expired sessions do not qualify for a claim or download. A merchant can opt into discovery from Rewards. The signed-in directory displays the merchant and current offers with remaining capacity. Discovery does not enroll the consumer. The Rewards workspace shows up to 50 recent purchases that earned points, referrals and redemptions.
+
+Financials lists verified test checkout payments by payment date. Website Manager invoice imports continue to use Stripe invoice IDs. Projected income and expenses can repeat monthly for up to five years. Projected expenses appear separately from actual operating results. Category, status, type and search filters apply to the CSV export.
+
+### Partner server setup
+
+Third Generation Studios, Molly’s Specialty Sweets and Anjin Iso can use the existing scoped product and perks feeds with their own website connection and storefront. Keep the read bearer key in the site’s server environment. Link users to `/perks?merchant=<merchant-slug>` for enrollment. The checkout credential is separate and currently binds a single test organization and storefront per CRM environment. Sites calling checkout must validate their own shopper inputs, issue a stable UUID for each checkout attempt, and preserve it when retrying the same request. A successful API response opens Stripe-hosted test checkout. Use the signed webhook to record payment outcomes.
+
+This milestone still requires dedicated test Stripe credentials and redirects, a signed test webhook endpoint, approved storefront and website scopes, and ready digital assets for end-to-end partner testing. Physical checkout, tax and shipping quotes, supplier submission and payment refund and fee synchronization require additional implementation. Leave live checkout inactive.
+
+To roll back the application, revert the sprint commit and disable the Stripe expiry event subscription if needed. Preserve provider events, cancelled order history and financial records.

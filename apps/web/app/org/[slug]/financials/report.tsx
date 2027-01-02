@@ -6,7 +6,7 @@ import { Empty, Status } from "@/app/components/commercial/pieces"
 import { dollars, shortDate } from "@/app/lib/money"
 
 export type Row = { day: string; category: string; reference: string; kind: string; state: string; cents: string }
-export const columns = ["revenue","pending","projected","refunds","suppliers","fees","expenses","gross","net"] as const
+export const columns = ["revenue","pending","projected","projected_costs","refunds","suppliers","fees","expenses","gross","net"] as const
 export type Month = Record<typeof columns[number], string> & { month: string }
 export type Report = { rows: Row[]; months: Month[] }
 
@@ -92,7 +92,9 @@ function Transactions({ rows }: { rows: Row[] }) {
   const [query, search] = useState("")
   const [status, setStatus] = useState("")
   const [type, setType] = useState("")
+  const [category, setCategory] = useState("")
   const visible = rows.filter(row => (!status || row.state === status) && (!type || row.kind === type)
+    && (!category || category === row.category)
     && [row.category,row.reference,row.day].some(field => field.toLowerCase().includes(query.trim().toLowerCase())))
   function exportRows() {
     const csv = ["Date,Reference,Category,Type,Status,USD cents", ...visible.map(row =>
@@ -119,6 +121,10 @@ function Transactions({ rows }: { rows: Row[] }) {
         <option value="">All types</option>
         {[...new Set(rows.map(row => row.kind))].sort().map(item => <option key={item}>{item}</option>)}
       </select>
+      <select aria-label="Filter by category" value={category} onChange={event => setCategory(event.target.value)}>
+        <option value="">All categories</option>
+        {[...new Set(rows.map(row => row.category))].sort().map(item => <option key={item}>{item}</option>)}
+      </select>
     </div>}
     {visible.length ? <div>
       {visible.map(row => <article key={row.day + row.reference} className="cx-row cx-transaction">
@@ -141,7 +147,7 @@ export function ReportDetails({ report }: { report: Report }) {
     {report.months.length > 0 && <details className="cx-card">
       <summary className="cursor-pointer font-semibold">Monthly summary</summary>
       <div className="overflow-x-auto"><table className="w-full text-right [&_td]:p-3 [&_th]:p-3">
-        <thead><tr><th>Month</th>{columns.map(k => <th key={k} className="capitalize">{k}</th>)}</tr></thead>
+        <thead><tr><th>Month</th>{columns.map(k => <th key={k} className="capitalize">{k.replaceAll("_", " ")}</th>)}</tr></thead>
         <tbody>{report.months.map(m => <tr key={m.month}><td>{m.month}</td>{columns.map(k => <td key={k}>{dollars(m[k])}</td>)}</tr>)}</tbody>
       </table></div>
     </details>}

@@ -14,6 +14,12 @@ import { fields, session } from "@/app/lib/commercial"
 import { dollars, shortDate } from "@/app/lib/money"
 import { ReceiptImage, Referral } from "./controls"
 
+type DiscoveredMerchant = {
+  slug: string
+  name: string
+  offers: { id: string; title: string; cost: number; ends: string; purchase_required: boolean }[]
+}
+
 type Receipt = { id: string; merchant: string; purchased: string; cents: number }
 type Portal = {
   name: string | null
@@ -21,7 +27,7 @@ type Portal = {
   programs: {
     slug: string; name: string; code: string; balance: number
     offers: { id: string; title: string; cost: number; ends: string; purchase_required: boolean }[]
-    orders: { id: string; date: string; total: number; claimed: boolean }[]
+    orders: { id: string; date: string; total: number; status: "confirmed" | "cancelled"; claimed: boolean }[]
     history: { title: string; date: string; expires: string | null; points: number }[]
   }[]
 }
@@ -109,13 +115,15 @@ function MerchantCard({ merchant }: { merchant: Merchant }) {
       <p>{merchant.offers.length} {merchant.offers.length === 1 ? "offer" : "offers"}</p>
       <Panel secondary label={<>View details <ChevronRight size={17} /></>} title={merchant.name}>
         <Referral slug={merchant.slug} code={merchant.code} />
-        <h3>Confirmed test purchases</h3>
-        {!merchant.orders.length && <p>No confirmed purchases yet.</p>}
+        <h3>Test purchase history</h3>
+        {!merchant.orders.length && <p>No matched test purchases yet.</p>}
         {merchant.orders.map(order => <form key={order.id} action={save} className="cx-form cx-row">
           <input type="hidden" name="slug" value={merchant.slug} /><input type="hidden" name="id" value={order.id} />
           <div className="cx-between"><span>{shortDate(order.date)}</span><strong>{dollars(order.total)}</strong></div>
-          <Downloads order={order.id} />
-          {order.claimed ? <Status value="Points claimed" /> : <Submit value="earn">Claim points</Submit>}
+          {order.status === "cancelled" ? <Status value="Checkout expired" /> : <>
+            <Downloads order={order.id} />
+            {order.claimed ? <Status value="Points claimed" /> : <Submit value="earn">Claim points</Submit>}
+          </>}
         </form>)}
         <h3>Points & redemptions</h3>
         {!merchant.history.length && <p>Your points and redeemed offers will appear here.</p>}
@@ -143,7 +151,7 @@ function Offers({ programs }: { programs: Merchant[] }) {
       <p>{programs.length ? "New offers from your businesses will appear here." : "Join a business to see its perks and rewards."}</p>
     </Empty></div> : <div className="cx-grid">
       {available.map(({ merchant, offer }) => {
-        const needsPurchase = offer.purchase_required && !merchant.orders.length
+        const needsPurchase = offer.purchase_required && !merchant.orders.some(order => order.status === "confirmed")
         const missing = offer.cost - merchant.balance
         return <form action={save} key={offer.id} className="cx-tile cx-stack">
           <input type="hidden" name="slug" value={merchant.slug} /><input type="hidden" name="id" value={offer.id} />
@@ -167,6 +175,34 @@ function Offers({ programs }: { programs: Merchant[] }) {
       {!programs.some(p => p.history.some(h => h.points <= 0)) && <p>No redemptions yet.</p>}
     </section>
   </>
+}
+
+async function Discovery({ after }: { after: string }) {
+  const client = await session()
+  const { data, error } = await client.rpc("consumer_discover_perks", { p_after: after })
+  if (error || !Array.isArray(data)) return <p role="alert">Unable to load participating businesses.</p>
+  const results = data as unknown as DiscoveredMerchant[]
+  const merchants = results.slice(0, 20)
+  return <section className="cx-card cx-stack">
+    <h2>Discover businesses</h2>
+    {merchants.length === 0 && <p>No participating businesses on this page.</p>}
+    {merchants.map(merchant => <article className="cx-row cx-stack" key={merchant.slug}>
+      <div className="cx-between">
+        <h3>{merchant.name}</h3>
+        <Link className="cx-link" href={"/perks?" + new URLSearchParams({ merchant: merchant.slug })}>View join invitation</Link>
+      </div>
+      {merchant.offers.map(offer => <p key={offer.id}>
+        {offer.title} · {offer.cost ? offer.cost + " points" : "Free"} · Through {shortDate(offer.ends)}
+        {offer.purchase_required && " · Purchase required"}
+      </p>)}
+    </article>)}
+    <div className="cx-actions">
+      {after && <Link className="cx-link" href="/perks?view=offers">First page</Link>}
+      {results.length > 20 && <Link className="cx-link" href={"/perks?" + new URLSearchParams({
+        view: "offers", after: merchants[19].slug,
+      })}>Next page</Link>}
+    </div>
+  </section>
 }
 
 function Receipts({ receipts }: { receipts: Receipt[] }) {
@@ -201,7 +237,7 @@ function Receipts({ receipts }: { receipts: Receipt[] }) {
 }
 
 export default async function Perks({ searchParams }: {
-  searchParams: Promise<{ failed?: string; view?: string; merchant?: string; referral?: string }>
+  searchParams: Promise<{ failed?: string; view?: string; merchant?: string; referral?: string; after?: string }>
 }) {
   const client = await createClient()
   const { data: auth } = await client.auth.getUser()
@@ -249,7 +285,10 @@ export default async function Perks({ searchParams }: {
         </Link>
       </div>
     </>}
-    {view === "offers" && <Offers programs={portal.programs} />}
+    {view === "offers" && <>
+      <Offers programs={portal.programs} />
+      <Discovery after={typeof query.after === "string" ? query.after.slice(0, 120) : ""} />
+    </>}
     {view === "receipts" && <Receipts receipts={portal.receipts} />}
     {view === "profile" && <>
       <h1>Profile</h1>

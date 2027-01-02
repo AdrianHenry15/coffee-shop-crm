@@ -210,3 +210,36 @@ test("incorrect recorded session never exposes checkout URL", async () => {
   assert.equal(result.status, "uncertain")
   assert.equal("checkoutUrl" in result, false)
 })
+
+test("an identical checkout retry can recover an open hosted URL without creating a session", async () => {
+  const f = fixture()
+  f.reservation.status = "session_created"
+  f.reservation.provider_session_ref = "cs_test_mock123"
+  f.provider.getOpenPaymentSession = async (input, id) => {
+    f.calls.push("retrieve")
+    assert.equal(input.operationKey, f.reservation.operation_key)
+    assert.equal(id, f.reservation.provider_session_ref)
+    return { status: "accepted", data: {
+      providerSessionRef: id,
+      checkoutUrl: "https://checkout.stripe.com/c/pay/mock123",
+    } }
+  }
+  assert.deepEqual(await f.run(), {
+    status: "existing", orderId: f.reservation.order_id,
+    checkoutUrl: "https://checkout.stripe.com/c/pay/mock123",
+  })
+  assert.deepEqual(f.calls, ["prepare", "retrieve"])
+})
+
+test("an existing checkout retry never returns a URL for a different session", async () => {
+  const f = fixture()
+  f.reservation.status = "session_created"
+  f.reservation.provider_session_ref = "cs_test_mock123"
+  f.provider.getOpenPaymentSession = async () => ({
+    status: "accepted", data: {
+      providerSessionRef: "cs_test_mismatch",
+      checkoutUrl: "https://checkout.stripe.com/c/pay/mismatch",
+    },
+  })
+  assert.deepEqual(await f.run(), { status: "existing", orderId: f.reservation.order_id })
+})
